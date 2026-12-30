@@ -1,0 +1,411 @@
+<script setup>
+import { ref, nextTick, onMounted } from 'vue'
+import { Terminal, CornerDownLeft } from 'lucide-vue-next'
+import {
+  profileData,
+  projectsData,
+  skillsData,
+  certificationsData
+} from '../data/portfolioData.js'
+
+const emit = defineEmits(['toggle-theme'])
+
+const inputRef = ref(null)
+const outputRef = ref(null)
+const currentInput = ref('')
+const history = ref([])
+const historyIndex = ref(-1)
+const entries = ref([])
+
+const quickCommands = ['help', 'whoami', 'awards', 'projects', 'skills', 'certs', 'theme']
+
+let entrySeq = 0
+const pushEntry = (cmd, lines, tone = 'default') => {
+  entrySeq += 1
+  entries.value.push({ id: entrySeq, cmd, lines, tone })
+}
+
+const scrollToBottom = async () => {
+  await nextTick()
+  if (outputRef.value) {
+    outputRef.value.scrollTop = outputRef.value.scrollHeight
+  }
+}
+
+const runCommand = async (raw) => {
+  const input = raw.trim()
+  if (!input) return
+
+  const cmd = input.toLowerCase()
+  history.value.unshift(input)
+  historyIndex.value = -1
+  currentInput.value = ''
+
+  if (cmd === 'clear') {
+    entries.value = []
+    return
+  }
+
+  if (cmd === 'help') {
+    pushEntry(input, [
+      'Perintah yang tersedia:',
+      '  whoami    - ringkasan profil Hanan Alghazali',
+      '  awards    - prestasi nasional & internasional',
+      '  projects  - daftar proyek & kolaborasi aktif',
+      '  skills    - stack teknis per kategori',
+      '  certs     - ringkasan 23 sertifikat & badges',
+      '  contact   - email, LinkedIn, GitHub & Credly',
+      '  theme     - ganti tema gelap / terang',
+      '  clear     - bersihkan layar terminal'
+    ])
+  } else if (cmd === 'whoami') {
+    pushEntry(input, [
+      `${profileData.name} (${profileData.institution})`,
+      `Status   : ${profileData.status}`,
+      `Lokasi   : ${profileData.location}`,
+      `Fokus    : Fullstack Web, AI & Gemini, Google Cloud, Linux, IoT`
+    ], 'accent')
+  } else if (cmd === 'awards') {
+    pushEntry(input, [
+      '[1] Juara 1 KMIPN VIII 2026 - Cipta Inovasi TIK (Tim Tech Crusaders)',
+      '[2] Best Presenter Team - WFK ICT Volunteer Program 2026 (SafeRail)',
+      '[3] Siswa Tersertifikasi Gemini (Universitas) - Google for Education',
+      '[4] Peserta Hackathon 303 (IMPHNEN, AMD & Netra Runtime) & Logicodix 2026'
+    ], 'amber')
+  } else if (cmd === 'projects') {
+    pushEntry(
+      input,
+      projectsData.map((p, idx) => `[${idx + 1}] ${p.title} :: ${p.metrics}`)
+    )
+  } else if (cmd === 'skills') {
+    pushEntry(
+      input,
+      skillsData.map((cat) => `- ${cat.category}: ${cat.items.map((i) => i.name).join(', ')}`)
+    )
+  } else if (cmd === 'certs') {
+    const cloudCount = certificationsData.filter((c) => c.category === 'cloud-ai').length
+    const compCount = certificationsData.filter((c) => c.category === 'competition').length
+    const otherCount = certificationsData.filter((c) => c.category === 'other').length
+    pushEntry(input, [
+      `Total tersimpan : ${certificationsData.length} sertifikat & skill badges`,
+      `Cloud & AI      : ${cloudCount} item (11 Google Cloud Badges + Gemini)`,
+      `Kompetisi/Kom.  : ${compCount} item (KMIPN VIII, WFK ICT, Hackathon)`,
+      `Lainnya         : ${otherCount} item (non-IT era kuliah)`
+    ], 'emerald')
+  } else if (cmd === 'contact') {
+    pushEntry(input, [
+      `Email    : ${profileData.email}`,
+      `LinkedIn : ${profileData.linkedinDisplay}`,
+      `GitHub   : ${profileData.githubDisplay}`,
+      `Credly   : ${profileData.credlyDisplay}`
+    ])
+  } else if (cmd === 'theme') {
+    emit('toggle-theme')
+    pushEntry(input, ['Tema tampilan berhasil diganti.'], 'accent')
+  } else {
+    pushEntry(input, [`Perintah tidak dikenal: "${input}". Ketik "help" untuk daftar perintah.`], 'error')
+  }
+
+  await scrollToBottom()
+}
+
+const onKeydown = (event) => {
+  if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    if (history.value.length === 0) return
+    historyIndex.value = Math.min(history.value.length - 1, historyIndex.value + 1)
+    currentInput.value = history.value[historyIndex.value]
+  } else if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    if (historyIndex.value <= 0) {
+      historyIndex.value = -1
+      currentInput.value = ''
+      return
+    }
+    historyIndex.value -= 1
+    currentInput.value = history.value[historyIndex.value]
+  }
+}
+
+const focusInput = () => {
+  inputRef.value?.focus()
+}
+
+onMounted(() => {
+  pushEntry('whoami', [
+    `${profileData.name} · Mahasiswa Manajemen Informatika Poltesa`,
+    `Juara 1 KMIPN VIII 2026 · 11 Google Cloud Badges · 23 Sertifikat`
+  ], 'accent')
+  pushEntry('status', [
+    'Sistem siap. Klik chip perintah di bawah atau ketik "help" lalu tekan Enter.'
+  ])
+})
+</script>
+
+<template>
+  <section id="terminal" class="section terminal-section">
+    <div class="container">
+      <div class="section-header" data-reveal>
+        <span class="section-index">00</span>
+        <h2 class="section-title">Terminal Interaktif</h2>
+        <p class="section-subtitle">
+          Jelajahi profil, prestasi, proyek, dan tema situs langsung dari prompt mini ini
+        </p>
+      </div>
+
+      <div class="terminal-window" data-reveal @click="focusInput">
+        <div class="terminal-bar">
+          <div class="window-dots" aria-hidden="true">
+            <span class="dot dot-red"></span>
+            <span class="dot dot-amber"></span>
+            <span class="dot dot-green"></span>
+          </div>
+          <div class="window-title mono">
+            <Terminal :size="14" :stroke-width="1.5" aria-hidden="true" />
+            <span>hanan@poltesa:~</span>
+          </div>
+          <span class="window-hint mono">Ctrl+K untuk cari cepat</span>
+        </div>
+
+        <div ref="outputRef" class="terminal-output mono" role="log" aria-live="polite">
+          <div v-for="entry in entries" :key="entry.id" class="term-entry">
+            <div class="term-cmd">
+              <span class="term-prompt">$</span>
+              <span>{{ entry.cmd }}</span>
+            </div>
+            <div :class="['term-lines', 'tone-' + entry.tone]">
+              <p v-for="(line, i) in entry.lines" :key="entry.id + '-' + i" class="term-line">
+                {{ line }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <form class="terminal-input-row mono" @submit.prevent="runCommand(currentInput)">
+          <label for="mini-terminal-input" class="sr-only">Masukkan perintah terminal</label>
+          <span class="term-prompt">$</span>
+          <input
+            id="mini-terminal-input"
+            ref="inputRef"
+            v-model="currentInput"
+            type="text"
+            class="term-input"
+            placeholder="Ketik help, projects, skills, theme..."
+            autocomplete="off"
+            spellcheck="false"
+            @keydown="onKeydown"
+          />
+          <button type="submit" class="term-run-btn" aria-label="Jalankan perintah">
+            <CornerDownLeft :size="14" :stroke-width="1.5" aria-hidden="true" />
+            <span>Run</span>
+          </button>
+        </form>
+
+        <div class="terminal-chips" aria-label="Perintah cepat">
+          <span class="chips-label mono">Cepat:</span>
+          <button
+            v-for="cmd in quickCommands"
+            :key="cmd"
+            type="button"
+            class="quick-chip mono"
+            @click.stop="runCommand(cmd)"
+          >
+            {{ cmd }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.terminal-section {
+  background-color: transparent;
+}
+
+.terminal-window {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background-color: color-mix(in srgb, var(--bg-surface) 90%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-float), var(--surface-highlight);
+  overflow: hidden;
+  cursor: text;
+}
+
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: var(--bg-raised);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.window-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dot-red { background-color: #ef4444; }
+.dot-amber { background-color: var(--accent-amber); }
+.dot-green { background-color: var(--accent-emerald); }
+
+.window-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.window-hint {
+  display: none;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+@media (min-width: 640px) {
+  .window-hint {
+    display: inline;
+  }
+}
+
+.terminal-output {
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.term-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.term-prompt {
+  color: var(--accent);
+  user-select: none;
+}
+
+.term-lines {
+  margin-top: 4px;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.term-line {
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tone-accent .term-line {
+  color: var(--accent-subtle-text);
+}
+
+.tone-amber .term-line {
+  color: var(--accent-amber);
+}
+
+.tone-emerald .term-line {
+  color: var(--accent-emerald);
+}
+
+.tone-error .term-line {
+  color: var(--error);
+}
+
+.terminal-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-hairline);
+  background-color: color-mix(in srgb, var(--bg-body) 72%, transparent);
+}
+
+.term-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 0;
+}
+
+.term-input:focus {
+  outline: none;
+}
+
+.term-run-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background-color: var(--accent-subtle);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--accent-subtle-text);
+  font-family: inherit;
+  font-size: 12px;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.term-run-btn:hover {
+  background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.terminal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-hairline);
+  background-color: var(--bg-raised);
+}
+
+.chips-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.quick-chip {
+  font-size: 12px;
+  padding: 5px 10px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.quick-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent-subtle-text);
+  background-color: var(--accent-subtle);
+}
+</style>
