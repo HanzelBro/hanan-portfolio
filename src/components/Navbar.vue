@@ -1,8 +1,8 @@
 <script setup>
-import { Sun, Moon, Search, Volume2, VolumeX } from 'lucide-vue-next'
+import { Sun, Moon, Search } from 'lucide-vue-next'
 import { profileData } from '../data/portfolioData.js'
 import { PAGES } from '../composables/useRouter.js'
-import { useSound } from '../composables/useSound.js'
+import AudioControlMenu from './AudioControlMenu.vue'
 
 const props = defineProps({
   currentTheme: {
@@ -20,8 +20,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['toggle-theme', 'open-palette', 'navigate', 'open-contact'])
-
-const { soundEnabled, toggleSound } = useSound()
 
 const handleNav = (pageId) => {
   emit('navigate', pageId)
@@ -84,17 +82,7 @@ const handleNav = (pageId) => {
           <kbd class="kbd palette-kbd" aria-hidden="true">Ctrl K</kbd>
         </button>
 
-        <button
-          type="button"
-          :class="['icon-btn', { 'icon-btn-active': soundEnabled }]"
-          :aria-pressed="soundEnabled"
-          :aria-label="soundEnabled ? 'Bisukan efek suara UI' : 'Aktifkan efek suara UI'"
-          :title="soundEnabled ? 'Suara aktif' : 'Suara nonaktif (opt-in)'"
-          @click="toggleSound"
-        >
-          <Volume2 v-if="soundEnabled" :size="17" :stroke-width="1.5" aria-hidden="true" />
-          <VolumeX v-else :size="17" :stroke-width="1.5" aria-hidden="true" />
-        </button>
+        <AudioControlMenu />
 
         <button
           type="button"
@@ -315,11 +303,5 @@ const handleNav = (pageId) => {
 
 .icon-btn:active {
   transform: scale(0.97);
-}
-
-.icon-btn-active {
-  background-color: var(--accent-subtle);
-  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
-  color: var(--accent-subtle-text);
 }
 </style>

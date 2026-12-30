@@ -125,6 +125,24 @@ const moveHighlight = (idx, dir) => {
           <span>Teks Tampilan Credly</span>
           <input v-model="profile.credlyDisplay" type="text" class="admin-input mono" />
         </label>
+        <label class="admin-field">
+          <span>URL Spotify (Coding Playlist / Track)</span>
+          <input
+            v-model="profile.spotifyUrl"
+            type="url"
+            class="admin-input mono"
+            placeholder="https://open.spotify.com/playlist/..."
+          />
+        </label>
+        <label class="admin-field">
+          <span>Label Coding Playlist</span>
+          <input
+            v-model="profile.spotifyLabel"
+            type="text"
+            class="admin-input"
+            placeholder="Coding Playlist"
+          />
+        </label>
       </div>
     </section>
 

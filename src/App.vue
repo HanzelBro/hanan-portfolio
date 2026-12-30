@@ -337,8 +337,6 @@ onUnmounted(() => {
     </main>
 
     <FooterSection
-      :current-page="currentPage"
-      @navigate="handleNavigate"
       @open-contact="isContactOpen = true"
     />
   </div>

@@ -9,6 +9,7 @@ import {
 } from '../data/portfolioData.js'
 import { usePet } from '../composables/usePet.js'
 import { useSound } from '../composables/useSound.js'
+import { useAmbientAudio } from '../composables/useAmbientAudio.js'
 
 const emit = defineEmits(['toggle-theme', 'navigate', 'open-contact', 'open-lab'])
 
@@ -26,6 +27,17 @@ const {
 } = usePet()
 
 const { soundEnabled, setSoundEnabled, toggleSound } = useSound()
+const {
+  LOFI_TRACKS,
+  ambientPlaying,
+  currentTrack,
+  startAmbient,
+  stopAmbient,
+  toggleAmbient,
+  selectTrack,
+  nextTrack,
+  prevTrack
+} = useAmbientAudio()
 
 const inputRef = ref(null)
 const outputRef = ref(null)
@@ -76,6 +88,7 @@ const runCommand = async (raw) => {
       '  contact      - email, LinkedIn, GitHub & Credly',
       '  cv           - cetak atau simpan CV ATS (PDF)',
       '  sound [opsi] - efek suara mekanis opt-in (on|off)',
+      '  music [opsi] - putar Lo-Fi synth (on|off|next|prev|1-4)',
       '  go <laman>   - buka laman (beranda, proyek, jejak, sertifikasi, keahlian, kontak)',
       '  pet [opsi]   - atur Pet (astro|cat|slime|shiba|pixel|vector|crown|glasses|hat|none|toggle)',
       '  theme        - ganti tema gelap / terang',
@@ -108,6 +121,39 @@ const runCommand = async (raw) => {
       pushEntry(input, ['Efek suara dinonaktifkan (mute).'])
     } else {
       pushEntry(input, [`Opsi "${arg}" tidak dikenal. Gunakan: sound on | sound off.`], 'error')
+    }
+  } else if (cmd === 'music' || cmd.startsWith('music ')) {
+    const arg = cmd.split(/\s+/)[1] || ''
+    if (!arg) {
+      toggleAmbient()
+      pushEntry(
+        input,
+        [ambientPlaying.value ? `Lo-Fi aktif: ${currentTrack.value.title}.` : 'Musik Lo-Fi dijeda.'],
+        ambientPlaying.value ? 'accent' : 'default'
+      )
+    } else if (arg === 'on') {
+      startAmbient()
+      pushEntry(input, [`Lo-Fi aktif: ${currentTrack.value.title}.`], 'accent')
+    } else if (arg === 'off') {
+      stopAmbient()
+      pushEntry(input, ['Musik Lo-Fi dijeda.'])
+    } else if (arg === 'next') {
+      nextTrack({ fromAuto: true })
+      pushEntry(input, [`Lagu berikutnya: ${currentTrack.value.title} (${currentTrack.value.subtitle}).`], 'accent')
+    } else if (arg === 'prev') {
+      prevTrack()
+      if (!ambientPlaying.value) startAmbient()
+      pushEntry(input, [`Lagu sebelumnya: ${currentTrack.value.title} (${currentTrack.value.subtitle}).`], 'accent')
+    } else {
+      const idx = /^[1-4]$/.test(arg) ? Number(arg) - 1 : -1
+      const byId = LOFI_TRACKS.find((t) => t.id === arg)
+      const target = idx >= 0 ? LOFI_TRACKS[idx] : byId
+      if (target) {
+        selectTrack(target.id, { autoPlay: true })
+        pushEntry(input, [`Memutar Lo-Fi: ${target.title} (${target.subtitle}).`], 'accent')
+      } else {
+        pushEntry(input, [`Opsi "${arg}" tidak dikenal. Gunakan: music on | off | next | prev | 1-4.`], 'error')
+      }
     }
   } else if (cmd === 'cv' || cmd === 'print') {
     pushEntry(input, ['Membuka dialog cetak CV ATS (PDF)...'], 'accent')

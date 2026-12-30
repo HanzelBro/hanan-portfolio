@@ -14,6 +14,8 @@ import {
   languagesData,
   marqueeStack
 } from '../src/data/portfolioData.js'
+import { parseSpotifyUrl } from '../src/utils/spotify.js'
+import { LOFI_TRACKS } from '../src/composables/useAmbientAudio.js'
 
 console.log('=== Running Portfolio Self-Checks ===')
 
@@ -103,6 +105,10 @@ const vtComposablePath = path.resolve('src/composables/useViewTransition.js')
 const petCanvasPath = path.resolve('src/components/AntigravityPetCanvas.vue')
 const petDockPath = path.resolve('src/components/AntigravityPetDock.vue')
 const soundComposablePath = path.resolve('src/composables/useSound.js')
+const ambientComposablePath = path.resolve('src/composables/useAmbientAudio.js')
+const spotifyUtilPath = path.resolve('src/utils/spotify.js')
+const audioControlMenuPath = path.resolve('src/components/AudioControlMenu.vue')
+const footerSectionPath = path.resolve('src/components/FooterSection.vue')
 const safeRailLabPath = path.resolve('src/components/SafeRailLab.vue')
 const spiruTwinLabPath = path.resolve('src/components/SpiruTwinLab.vue')
 const featuredCertsPath = path.resolve('src/components/FeaturedCertifications.vue')
@@ -120,6 +126,18 @@ assert.ok(fs.existsSync(vtComposablePath), 'src/composables/useViewTransition.js
 assert.ok(fs.existsSync(petCanvasPath), 'src/components/AntigravityPetCanvas.vue harus tersedia')
 assert.ok(fs.existsSync(petDockPath), 'src/components/AntigravityPetDock.vue harus tersedia')
 assert.ok(fs.existsSync(soundComposablePath), 'src/composables/useSound.js harus tersedia')
+assert.ok(fs.existsSync(ambientComposablePath), 'src/composables/useAmbientAudio.js harus tersedia')
+assert.ok(fs.existsSync(spotifyUtilPath), 'src/utils/spotify.js harus tersedia')
+assert.ok(fs.existsSync(audioControlMenuPath), 'src/components/AudioControlMenu.vue harus tersedia')
+const footerContent = fs.readFileSync(footerSectionPath, 'utf-8')
+assert.ok(!footerContent.includes('SoundtrackBar'), 'FooterSection.vue tidak boleh lagi memuat SoundtrackBar')
+const audioMenuContent = fs.readFileSync(audioControlMenuPath, 'utf-8')
+assert.ok(
+  !audioMenuContent.includes('coding-playlist') && !audioMenuContent.includes('scrollToSpotify'),
+  'AudioControlMenu.vue tidak boleh lagi merujuk player Spotify footer'
+)
+assert.ok(LOFI_TRACKS.length >= 4, 'Harus ada minimal 4 track Lo-Fi bawaan')
+assert.ok(parseSpotifyUrl(profileData.spotifyUrl).valid, 'profileData.spotifyUrl harus merupakan URL Spotify yang valid')
 assert.ok(fs.existsSync(safeRailLabPath), 'src/components/SafeRailLab.vue harus tersedia')
 assert.ok(fs.existsSync(spiruTwinLabPath), 'src/components/SpiruTwinLab.vue harus tersedia')
 assert.ok(fs.existsSync(featuredCertsPath), 'src/components/FeaturedCertifications.vue harus tersedia')
@@ -127,6 +145,19 @@ assert.ok(fs.existsSync(labModalPath), 'src/components/LabModal.vue harus tersed
 assert.ok(fs.existsSync(printableCvPath), 'src/components/PrintableCV.vue harus tersedia')
 const soundContent = fs.readFileSync(soundComposablePath, 'utf-8')
 assert.ok(soundContent.includes('playAlert') && soundContent.includes('alertSoundEnabled'), 'useSound.js harus mengekspor playAlert dan alertSoundEnabled')
+assert.ok(soundContent.includes('onAlertTrigger'), 'useSound.js harus mengekspor onAlertTrigger')
+const spPlaylistDark = parseSpotifyUrl('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc', { theme: 'dark' })
+assert.strictEqual(spPlaylistDark.valid, true, 'URL playlist Spotify valid harus lolos')
+assert.strictEqual(spPlaylistDark.type, 'playlist')
+assert.ok(spPlaylistDark.embedUrl.includes('/embed/playlist/37i9dQZF1DXcBWIGoYBM5M') && spPlaylistDark.embedUrl.includes('theme=0'))
+const spPlaylistLight = parseSpotifyUrl('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc', { theme: 'light' })
+assert.ok(spPlaylistLight.embedUrl.includes('theme=1'), 'Theme light Spotify harus memakai theme=1')
+const spTrackIntl = parseSpotifyUrl('https://open.spotify.com/intl-id/track/4cOdK2wGLETKBW3PvgPWqT')
+assert.strictEqual(spTrackIntl.valid, true)
+assert.strictEqual(spTrackIntl.type, 'track')
+assert.strictEqual(parseSpotifyUrl('').valid, false)
+assert.strictEqual(parseSpotifyUrl('https://spotify-fake.test/playlist/37i9dQZF1DXcBWIGoYBM5M').valid, false)
+assert.strictEqual(parseSpotifyUrl('javascript:alert(1)').valid, false)
 const petContent = fs.readFileSync(petComposablePath, 'utf-8')
 assert.ok(petContent.includes('PET_ACCESSORIES'), 'usePet.js harus mendefinisikan PET_ACCESSORIES')
 const mainCssContent = fs.readFileSync(mainCssPath, 'utf-8')

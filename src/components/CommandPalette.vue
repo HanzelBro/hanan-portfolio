@@ -15,6 +15,8 @@ import {
   Bot,
   Volume2,
   VolumeX,
+  Headphones,
+  SkipForward,
   Printer,
   FlaskConical
 } from 'lucide-vue-next'
@@ -25,6 +27,7 @@ import {
 } from '../data/portfolioData.js'
 import { usePet } from '../composables/usePet.js'
 import { useSound } from '../composables/useSound.js'
+import { useAmbientAudio } from '../composables/useAmbientAudio.js'
 
 const props = defineProps({
   isOpen: {
@@ -47,6 +50,7 @@ const activeIndex = ref(0)
 const { copy } = useClipboard({ source: () => profileData.email })
 const { cycleCharacter, cycleAccessory, toggleStyleMode, styleMode } = usePet()
 const { soundEnabled, toggleSound } = useSound()
+const { ambientPlaying, currentTrack, toggleAmbient, nextTrack } = useAmbientAudio()
 
 const allItems = computed(() => {
   const actions = [
@@ -89,6 +93,24 @@ const allItems = computed(() => {
       hint: 'Audio',
       icon: soundEnabled.value ? VolumeX : Volume2,
       run: () => toggleSound()
+    },
+    {
+      id: 'act-ambient',
+      group: 'Aksi Cepat',
+      label: ambientPlaying.value
+        ? 'Jeda Lo-Fi (' + currentTrack.value.title + ')'
+        : 'Putar Musik Lo-Fi (' + currentTrack.value.title + ')',
+      hint: 'Lo-Fi',
+      icon: Headphones,
+      run: () => toggleAmbient()
+    },
+    {
+      id: 'act-ambient-next',
+      group: 'Aksi Cepat',
+      label: 'Ganti Lagu Lo-Fi Berikutnya',
+      hint: 'Lo-Fi',
+      icon: SkipForward,
+      run: () => nextTrack()
     },
     {
       id: 'act-saferail',

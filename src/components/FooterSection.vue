@@ -2,16 +2,8 @@
 import { useClipboard } from '@vueuse/core'
 import { ArrowUp, ArrowUpRight, Copy, Check, Mail } from 'lucide-vue-next'
 import { profileData } from '../data/portfolioData.js'
-import { PAGES } from '../composables/useRouter.js'
 
-const props = defineProps({
-  currentPage: {
-    type: String,
-    default: 'beranda'
-  }
-})
-
-const emit = defineEmits(['navigate', 'open-contact'])
+const emit = defineEmits(['open-contact'])
 
 const { copy, copied } = useClipboard({
   source: () => profileData.email,
@@ -35,19 +27,6 @@ const scrollToTop = () => {
           <span class="brand-monogram-small" aria-hidden="true">HA</span>
           <span class="footer-brand-title">{{ profileData.name }}</span>
         </div>
-
-        <nav class="footer-nav" aria-label="Navigasi Footer">
-          <a
-            v-for="link in PAGES"
-            :key="'foot-' + link.id"
-            :href="link.hash"
-            :class="['footer-link', { active: props.currentPage === link.id }]"
-            :aria-current="props.currentPage === link.id ? 'page' : undefined"
-            @click.prevent="emit('navigate', link.id)"
-          >
-            {{ link.label }}
-          </a>
-        </nav>
 
         <button
           type="button"
@@ -165,36 +144,6 @@ const scrollToTop = () => {
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
-}
-
-.footer-nav {
-  display: none;
-  flex-wrap: wrap;
-  gap: 22px;
-  justify-content: center;
-}
-
-@media (min-width: 768px) {
-  .footer-nav {
-    display: flex;
-  }
-}
-
-.footer-link {
-  font-size: 14px;
-  color: var(--text-secondary);
-  transition: color var(--dur-fast) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .footer-link:hover {
-    color: var(--text-primary);
-  }
-}
-
-.footer-link.active {
-  color: var(--text-primary);
-  font-weight: 500;
 }
 
 .back-to-top-btn {

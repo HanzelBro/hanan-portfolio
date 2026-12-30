@@ -22,6 +22,25 @@ const persistSound = (enabled) => {
 
 const soundEnabled = ref(readStoredSound())
 const alertSoundEnabled = ref(true)
+const alertListeners = new Set()
+
+const notifyAlertListeners = () => {
+  for (const cb of alertListeners) {
+    try {
+      cb()
+    } catch {
+      // Ignore listener errors
+    }
+  }
+}
+
+export const onAlertTrigger = (cb) => {
+  if (typeof cb !== 'function') return () => {}
+  alertListeners.add(cb)
+  return () => {
+    alertListeners.delete(cb)
+  }
+}
 
 let audioCtx = null
 let alertCompressor = null
@@ -138,6 +157,7 @@ const playBell = ({ force = false } = {}) => {
   if (!force && !alertSoundEnabled.value) return
   const ctx = getAudioContext()
   if (!ctx) return
+  notifyAlertListeners()
 
   try {
     const now = ctx.currentTime
@@ -192,6 +212,7 @@ const playAlert = ({ force = false } = {}) => {
   if (!force && !alertSoundEnabled.value) return
   const ctx = getAudioContext()
   if (!ctx) return
+  notifyAlertListeners()
 
   try {
     const output = getAlertOutput(ctx)
@@ -280,5 +301,6 @@ export const useSound = () => ({
   playToggle,
   playChirp,
   playBell,
-  playAlert
+  playAlert,
+  onAlertTrigger
 })

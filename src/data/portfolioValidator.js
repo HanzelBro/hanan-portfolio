@@ -1,3 +1,5 @@
+import { parseSpotifyUrl } from '../utils/spotify.js'
+
 export const DATA_KEYS = [
   'profileData',
   'experiencesData',
@@ -178,6 +180,17 @@ export const validatePortfolioData = (data) => {
     checkOptionalUrl(profile.linkedin, 'profileData.linkedin', errors)
     checkOptionalUrl(profile.github, 'profileData.github', errors)
     checkOptionalUrl(profile.credly, 'profileData.credly', errors)
+    checkOptionalUrl(profile.spotifyUrl, 'profileData.spotifyUrl', errors)
+    if (
+      isNonEmptyString(profile.spotifyUrl) &&
+      isValidHttpsUrl(profile.spotifyUrl) &&
+      !parseSpotifyUrl(profile.spotifyUrl).valid
+    ) {
+      errors.push({
+        path: 'profileData.spotifyUrl',
+        message: 'URL Spotify harus tautan playlist, track, album, atau episode open.spotify.com yang valid.'
+      })
+    }
   }
 
   // projectCategories

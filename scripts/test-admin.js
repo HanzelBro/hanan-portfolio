@@ -84,6 +84,14 @@ const withJsUrl = structuredClone(rawJson)
 withJsUrl.projectsData[0].demoUrl = 'javascript:alert(1)'
 assert.strictEqual(validatePortfolioData(withJsUrl).valid, false, 'javascript: URL harus ditolak')
 
+const withValidSpotify = structuredClone(rawJson)
+withValidSpotify.profileData.spotifyUrl = 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'
+assert.strictEqual(validatePortfolioData(withValidSpotify).valid, true, 'URL Spotify valid harus diterima')
+
+const withInvalidSpotify = structuredClone(rawJson)
+withInvalidSpotify.profileData.spotifyUrl = 'https://invalid-music.test/playlist/123'
+assert.strictEqual(validatePortfolioData(withInvalidSpotify).valid, false, 'URL Spotify tidak valid harus ditolak')
+
 const withBadCategory = structuredClone(rawJson)
 withBadCategory.projectsData[0].category = 'tidak-ada'
 assert.strictEqual(validatePortfolioData(withBadCategory).valid, false, 'Kategori proyek tidak terdaftar harus ditolak')
