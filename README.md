@@ -26,23 +26,34 @@ npm install
 npm run dev
 ```
 
-Server lokal berjalan di `http://localhost:3000`. Endpoint `/api/*` dan `/uploads/*` otomatis aktif langsung lewat middleware Vite (tanpa `vercel dev`). Buka `http://localhost:3000/#/admin` untuk mengedit konten.
+Server lokal berjalan di `http://localhost:3000`. Endpoint `/api/*` dan `/uploads/*` otomatis aktif lewat middleware Vite. Buka `http://localhost:3000/#/admin` untuk mengedit konten.
+
+Untuk menguji dengan runtime serverless Vercel di lokal:
+
+```bash
+npm run dev:vercel
+```
+
+`vercel dev` menjalankan route `api/*` dan rewrite `/uploads/:file` dari `vercel.json` (data tersimpan di `data/` lokal, atau ke Vercel Blob jika `BLOB_READ_WRITE_TOKEN` diset).
 
 ## Skrip lain
 
 ```bash
-npm run build    # Build produksi ke folder dist/
-npm start        # Menjalankan server produksi (server.mjs) untuk VPS
-npm run preview  # Pratinjau static hasil build tanpa API server
-npm test         # Menjalankan self-check portofolio, antislop, storage, dan E2E HTTP admin
+npm run dev:vercel  # Menjalankan lokal lewat Vercel CLI (`vercel dev`)
+npm run build       # Build produksi ke folder dist/
+npm start           # Menjalankan server produksi (server.mjs) untuk VPS
+npm run preview     # Pratinjau static hasil build tanpa API server
+npm test            # Menjalankan self-check portofolio, antislop, storage, Blob, dan E2E HTTP admin
 ```
 
 ## Struktur folder
 
 ```text
-server.mjs         Server HTTP produksi (serve dist/, inject data awal, API editor, uploads)
-server/            Modul backend: env.js, auth.js, storage.js, handler.js
-data/              Data runtime (gitignored): portfolio.json, uploads/, backups/, .session-secret
+api/               Vercel Functions wrapper (/api/portfolio, /api/admin/*, /api/uploads)
+server.mjs         Server HTTP produksi untuk VPS (serve dist/, inject data awal, API editor, uploads)
+server/            Modul backend bersama: env.js, auth.js, storage.js (disk + Vercel Blob), handler.js
+vercel.json        Rewrite /uploads/:file ke /api/uploads untuk Vercel
+data/              Data runtime lokal/VPS (gitignored): portfolio.json, uploads/, backups/, .session-secret
 public/images/     Gambar bawaan avatar dan pratinjau proyek
 scripts/           Skrip pengujian mandiri (test-portfolio.js, test-admin.js)
 src/admin/         Halaman editor konten #/admin (lazy-loaded)
@@ -67,6 +78,13 @@ Environment variable (lihat `.env.example`):
 
 - Wajib: `ADMIN_PASSWORD` (atau `ADMIN_PASSWORD_HASH` format `scrypt:<saltHex>:<hashHex>` untuk produksi)
 - Opsional: `SESSION_SECRET` (otomatis dibuat di `data/.session-secret` jika kosong), `PORT` (`3000`), `HOST` (`0.0.0.0`), `DATA_DIR` (`./data`)
+
+## Deploy ke Vercel
+
+1. Set Environment Variable `ADMIN_PASSWORD` (atau `ADMIN_PASSWORD_HASH`) di **Project Settings > Environment Variables**.
+2. Buat dan hubungkan **Vercel Blob** store di proyek Vercel (otomatis mengisi `BLOB_READ_WRITE_TOKEN`). Opsional: set `BLOB_ACCESS=private` bila store dibuat private (default `public`).
+3. Deploy lewat Git push atau `vercel --prod`. Endpoint `/api/*` dan `/uploads/:file` otomatis memakai `@vercel/blob` untuk menyimpan `portfolio/portfolio.json`, gambar upload, dan backup.
+   Tanpa `BLOB_READ_WRITE_TOKEN`, situs publik tetap tampil dengan data default (`src/data/portfolioData.json`) dan `#/admin` masuk mode read-only (status HTTP `503` saat simpan).
 
 ## Deploy ke VPS
 

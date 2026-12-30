@@ -1,0 +1,3 @@
+import { createVercelRoute } from './_handler.js'
+
+export default createVercelRoute('/api/portfolio')

@@ -13,13 +13,15 @@ import {
 } from '../data/portfolioValidator.js'
 
 const DRAFT_STORAGE_KEY = 'portfolio_admin_draft_v1'
-const MAX_SAVE_PAYLOAD_BYTES = 5_500_000
+const MAX_SAVE_PAYLOAD_BYTES = 4_000_000
 
 const cloneDeep = (value) => JSON.parse(JSON.stringify(value))
 
 const authState = ref('loading') // 'loading' | 'unauthenticated' | 'authenticated'
 const apiAvailable = ref(true)
 const apiConfigured = ref(true)
+const storageMode = ref('disk')
+const storageWritable = ref(true)
 const missingEnv = ref([])
 const authError = ref('')
 
@@ -157,6 +159,8 @@ export const useAdminStore = () => {
       const data = await res.json()
       apiAvailable.value = true
       apiConfigured.value = data.configured !== false
+      storageMode.value = data.storageMode || 'disk'
+      storageWritable.value = data.storageWritable !== false
       missingEnv.value = Array.isArray(data.missing) ? data.missing : []
       backupsCount.value = Number(data.backupsCount) || 0
 
@@ -191,7 +195,7 @@ export const useAdminStore = () => {
 
       if (!isJsonResponse(res)) {
         apiAvailable.value = false
-        authError.value = 'API server tidak aktif. Jalankan dengan npm run dev atau npm start.'
+        authError.value = 'API server tidak aktif. Jalankan dengan npm run dev, vercel dev, atau npm start.'
         return false
       }
 
@@ -286,13 +290,19 @@ export const useAdminStore = () => {
       return false
     }
 
+    if (!storageWritable.value) {
+      saveError.value =
+        'Storage Vercel Blob belum terhubung. Hubungkan Vercel Blob (BLOB_READ_WRITE_TOKEN) di dashboard Vercel agar perubahan bisa disimpan.'
+      return false
+    }
+
     if (!validation.value.valid) {
       saveError.value = `Perbaiki ${validation.value.errors.length} masalah validasi sebelum menyimpan.`
       return false
     }
 
     if (isPayloadTooLarge.value) {
-      saveError.value = 'Total ukuran payload melebihi batas 5,2 MB. Kurangi jumlah gambar baru per simpan.'
+      saveError.value = 'Total ukuran payload melebihi batas 4 MB. Kurangi jumlah gambar baru per simpan.'
       return false
     }
 
@@ -418,6 +428,8 @@ export const useAdminStore = () => {
     authState,
     apiAvailable,
     apiConfigured,
+    storageMode,
+    storageWritable,
     missingEnv,
     authError,
     isLoadingContent,

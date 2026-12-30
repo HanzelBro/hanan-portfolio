@@ -10,14 +10,7 @@ import {
   createLoginRateLimiter
 } from './auth.js'
 import { getOrCreateSessionSecret, resolveDataDir } from './env.js'
-import {
-  DEFAULT_DATA_PATH,
-  listBackups,
-  readPortfolioData,
-  savePortfolioData,
-  restoreLatestBackup,
-  resolveUploadFile
-} from './storage.js'
+import { createStorage } from './storage.js'
 
 const MAX_BODY_BYTES = 6 * 1024 * 1024
 
@@ -68,8 +61,53 @@ const sendJson = (res, status, payload, extraHeaders = {}) => {
   res.end(body)
 }
 
-const readJsonBody = (req, maxBytes = MAX_BODY_BYTES) =>
-  new Promise((resolve, reject) => {
+const parseRawJsonText = (raw) => {
+  const trimmed = raw.trim()
+  if (!trimmed) return {}
+  try {
+    return JSON.parse(trimmed)
+  } catch {
+    const err = new Error('Format JSON tidak valid.')
+    err.status = 400
+    throw err
+  }
+}
+
+const makePayloadTooLargeError = () => {
+  const err = new Error('Ukuran payload melebihi batas maksimal 6 MB.')
+  err.status = 413
+  return err
+}
+
+const readJsonBody = (req, maxBytes = MAX_BODY_BYTES) => {
+  if (req.body !== undefined) {
+    if (Buffer.isBuffer(req.body)) {
+      if (req.body.length > maxBytes) return Promise.reject(makePayloadTooLargeError())
+      try {
+        return Promise.resolve(parseRawJsonText(req.body.toString('utf8')))
+      } catch (err) {
+        return Promise.reject(err)
+      }
+    }
+    if (typeof req.body === 'string') {
+      if (Buffer.byteLength(req.body, 'utf8') > maxBytes) {
+        return Promise.reject(makePayloadTooLargeError())
+      }
+      try {
+        return Promise.resolve(parseRawJsonText(req.body))
+      } catch (err) {
+        return Promise.reject(err)
+      }
+    }
+    if (typeof req.body === 'object' && req.body !== null) {
+      const size = Buffer.byteLength(JSON.stringify(req.body), 'utf8')
+      if (size > maxBytes) return Promise.reject(makePayloadTooLargeError())
+      return Promise.resolve(req.body)
+    }
+    return Promise.resolve({})
+  }
+
+  return new Promise((resolve, reject) => {
     const chunks = []
     let total = 0
     let aborted = false
@@ -79,9 +117,7 @@ const readJsonBody = (req, maxBytes = MAX_BODY_BYTES) =>
       total += chunk.length
       if (total > maxBytes) {
         aborted = true
-        const err = new Error('Ukuran payload melebihi batas maksimal 6 MB.')
-        err.status = 413
-        reject(err)
+        reject(makePayloadTooLargeError())
         req.resume()
         return
       }
@@ -90,16 +126,9 @@ const readJsonBody = (req, maxBytes = MAX_BODY_BYTES) =>
 
     req.on('end', () => {
       if (aborted) return
-      const raw = Buffer.concat(chunks).toString('utf8').trim()
-      if (!raw) {
-        resolve({})
-        return
-      }
       try {
-        resolve(JSON.parse(raw))
-      } catch {
-        const err = new Error('Format JSON tidak valid.')
-        err.status = 400
+        resolve(parseRawJsonText(Buffer.concat(chunks).toString('utf8')))
+      } catch (err) {
         reject(err)
       }
     })
@@ -111,6 +140,7 @@ const readJsonBody = (req, maxBytes = MAX_BODY_BYTES) =>
       reject(err)
     })
   })
+}
 
 const getClientIp = (req) => {
   const forwarded = req.headers?.['x-forwarded-for']
@@ -123,10 +153,11 @@ const getClientIp = (req) => {
 export const createApiMiddleware = ({
   rootDir = process.cwd(),
   dataDir,
-  env = process.env
+  env = process.env,
+  storage
 } = {}) => {
   const resolvedDataDir = dataDir || resolveDataDir(rootDir, env)
-  const defaultJsonPath = DEFAULT_DATA_PATH(rootDir)
+  const store = storage || createStorage({ rootDir, dataDir: resolvedDataDir, env })
   const limiter = createLoginRateLimiter({ maxAttempts: 10, windowMs: 15 * 60 * 1000 })
 
   const getSecret = () => getOrCreateSessionSecret(resolvedDataDir, env)
@@ -140,9 +171,9 @@ export const createApiMiddleware = ({
     return true
   }
 
-  return async function handleApiRequest(req, res) {
+  return async function handleApiRequest(req, res, { pathnameOverride } = {}) {
     const urlObj = new URL(req.url || '/', 'http://localhost')
-    const pathname = urlObj.pathname
+    const pathname = pathnameOverride || urlObj.pathname
     const method = String(req.method || 'GET').toUpperCase()
 
     // Uploaded images
@@ -152,15 +183,14 @@ export const createApiMiddleware = ({
         return true
       }
       const rawName = decodeURIComponent(pathname.slice('/uploads/'.length))
-      const resolved = resolveUploadFile(resolvedDataDir, rawName)
-      if (!resolved) {
+      const upload = await store.readUploadFile(rawName)
+      if (!upload) {
         sendJson(res, 404, { error: 'File gambar tidak ditemukan.' })
         return true
       }
-      const stat = fs.statSync(resolved.filePath)
       res.writeHead(200, {
-        'Content-Type': resolved.contentType,
-        'Content-Length': stat.size,
+        'Content-Type': upload.contentType,
+        'Content-Length': upload.size,
         'Cache-Control': 'public, max-age=31536000, immutable',
         'X-Content-Type-Options': 'nosniff'
       })
@@ -168,7 +198,11 @@ export const createApiMiddleware = ({
         res.end()
         return true
       }
-      fs.createReadStream(resolved.filePath).pipe(res)
+      if (upload.buffer) {
+        res.end(upload.buffer)
+        return true
+      }
+      fs.createReadStream(upload.filePath).pipe(res)
       return true
     }
 
@@ -183,8 +217,8 @@ export const createApiMiddleware = ({
           sendJson(res, 405, { error: 'Metode tidak diizinkan.' })
           return true
         }
-        const { data, updatedAt, source } = readPortfolioData(resolvedDataDir, defaultJsonPath)
-        sendJson(res, 200, { data, updatedAt, source })
+        const { data, updatedAt, source, storageMode } = await store.readPortfolioData()
+        sendJson(res, 200, { data, updatedAt, source, storageMode })
         return true
       }
 
@@ -194,11 +228,14 @@ export const createApiMiddleware = ({
           const configured = isAdminConfigured(env)
           const secret = configured ? getSecret() : ''
           const session = configured ? getSessionFromHeaders(req.headers, secret) : null
+          const backups = await store.listBackups()
           sendJson(res, 200, {
             authenticated: Boolean(session),
             configured,
             missing: getMissingEnvHints(env),
-            backupsCount: listBackups(resolvedDataDir).length
+            backupsCount: backups.length,
+            storageMode: store.mode,
+            storageWritable: store.isWritable
           })
           return true
         }
@@ -269,7 +306,7 @@ export const createApiMiddleware = ({
       if (pathname === '/api/admin/content') {
         if (method === 'GET') {
           if (!requireSession(req, res)) return true
-          const payload = readPortfolioData(resolvedDataDir, defaultJsonPath)
+          const payload = await store.readPortfolioData()
           sendJson(res, 200, payload)
           return true
         }
@@ -283,9 +320,7 @@ export const createApiMiddleware = ({
           if (!requireSession(req, res)) return true
 
           const body = await readJsonBody(req, MAX_BODY_BYTES)
-          const saved = savePortfolioData({
-            dataDir: resolvedDataDir,
-            defaultJsonPath,
+          const saved = await store.savePortfolioData({
             data: body?.data,
             images: body?.images ?? []
           })
@@ -310,7 +345,7 @@ export const createApiMiddleware = ({
         }
         if (!requireSession(req, res)) return true
 
-        const restored = restoreLatestBackup({ dataDir: resolvedDataDir })
+        const restored = await store.restoreLatestBackup()
         sendJson(res, 200, restored)
         return true
       }

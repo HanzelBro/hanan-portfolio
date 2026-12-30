@@ -46,14 +46,33 @@ export const loadEnv = (rootDir = process.cwd(), targetEnv = process.env) => {
   return targetEnv
 }
 
+export const isVercelReadOnlyEnv = (env = process.env) => {
+  return env.VERCEL === '1' && env.VERCEL_ENV !== 'development'
+}
+
 export const resolveDataDir = (rootDir = process.cwd(), env = process.env) => {
   const customDir = env.DATA_DIR?.trim()
   return customDir ? path.resolve(rootDir, customDir) : path.resolve(rootDir, 'data')
 }
 
+const deriveDeterministicSecret = (env = process.env) => {
+  const passwordMaterial = env.ADMIN_PASSWORD_HASH?.trim() || env.ADMIN_PASSWORD?.trim() || ''
+  if (!passwordMaterial) return ''
+  const saltMaterial =
+    env.VERCEL_PROJECT_ID?.trim() || env.BLOB_READ_WRITE_TOKEN?.trim() || 'portfolio-session'
+  return crypto
+    .createHash('sha256')
+    .update(`portfolio-session-v1:${passwordMaterial}:${saltMaterial}`)
+    .digest('hex')
+}
+
 export const getOrCreateSessionSecret = (dataDir, env = process.env) => {
   const envSecret = env.SESSION_SECRET?.trim()
   if (envSecret) return envSecret
+
+  if (isVercelReadOnlyEnv(env)) {
+    return deriveDeterministicSecret(env)
+  }
 
   const secretPath = path.join(dataDir, '.session-secret')
   try {
@@ -62,11 +81,15 @@ export const getOrCreateSessionSecret = (dataDir, env = process.env) => {
       if (existing.length >= 32) return existing
     }
   } catch {
-    // Fall through and regenerate
+    // Fall through and regenerate or derive
   }
 
-  fs.mkdirSync(dataDir, { recursive: true })
-  const generated = crypto.randomBytes(32).toString('hex')
-  fs.writeFileSync(secretPath, `${generated}\n`, { encoding: 'utf8', mode: 0o600 })
-  return generated
+  try {
+    fs.mkdirSync(dataDir, { recursive: true })
+    const generated = crypto.randomBytes(32).toString('hex')
+    fs.writeFileSync(secretPath, `${generated}\n`, { encoding: 'utf8', mode: 0o600 })
+    return generated
+  } catch {
+    return deriveDeterministicSecret(env)
+  }
 }

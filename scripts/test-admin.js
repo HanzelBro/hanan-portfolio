@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { Writable } from 'node:stream'
 import {
   validatePortfolioData,
   validateImageUpload,
@@ -30,7 +31,8 @@ import {
   readPortfolioData,
   savePortfolioData,
   restoreLatestBackup,
-  resolveUploadFile
+  resolveUploadFile,
+  createStorage
 } from '../server/storage.js'
 import { createApiMiddleware, assertSameOrigin } from '../server/handler.js'
 import { getOrCreateSessionSecret } from '../server/env.js'
@@ -320,4 +322,253 @@ assert.strictEqual(PAGES.some((p) => p.id === 'admin'), false, 'admin tidak bole
 assert.strictEqual(resolveRouteFromHash('#/admin').page, 'admin')
 assert.strictEqual(resolveRouteFromHash('#/ADMIN').page, 'admin')
 
-console.log('✓ Semua 7 pengujian admin editor berhasil!')
+// 8. Vercel Blob adapter roundtrip (mock in-memory client)
+const makeMockBlobClient = () => {
+  const store = new Map()
+  return {
+    store,
+    async put(pathname, body, options = {}) {
+      if (store.has(pathname) && options.allowOverwrite === false) {
+        throw new Error(`Blob already exists: ${pathname}`)
+      }
+      const buffer = Buffer.isBuffer(body) ? Buffer.from(body) : Buffer.from(String(body), 'utf8')
+      const entry = {
+        pathname,
+        url: `https://mock.blob.vercel-storage.com/${pathname}`,
+        buffer,
+        contentType: options.contentType || 'application/octet-stream',
+        uploadedAt: new Date().toISOString()
+      }
+      store.set(pathname, entry)
+      return { pathname: entry.pathname, url: entry.url }
+    },
+    async get(pathname) {
+      const entry = store.get(pathname)
+      if (!entry) return null
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(entry.buffer)
+          controller.close()
+        }
+      })
+      return {
+        statusCode: 200,
+        stream,
+        blob: { pathname: entry.pathname, url: entry.url, uploadedAt: entry.uploadedAt }
+      }
+    },
+    async list({ prefix = '' } = {}) {
+      const blobs = []
+      for (const entry of store.values()) {
+        if (entry.pathname.startsWith(prefix)) {
+          blobs.push({ pathname: entry.pathname, url: entry.url, uploadedAt: entry.uploadedAt })
+        }
+      }
+      return { blobs }
+    },
+    async del(targets) {
+      const list = Array.isArray(targets) ? targets : [targets]
+      for (const target of list) {
+        for (const [key, entry] of store.entries()) {
+          if (key === target || entry.url === target) {
+            store.delete(key)
+          }
+        }
+      }
+    }
+  }
+}
+
+const mockBlob = makeMockBlobClient()
+const blobStorage = createStorage({
+  rootDir: process.cwd(),
+  defaultJsonPath,
+  env: { BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_test' },
+  blobClient: mockBlob
+})
+assert.strictEqual(blobStorage.mode, 'blob')
+assert.strictEqual(blobStorage.isWritable, true)
+
+const blobInit = await blobStorage.readPortfolioData()
+assert.strictEqual(blobInit.source, 'default')
+assert.strictEqual(blobInit.storageMode, 'blob')
+
+const blobV1 = structuredClone(rawJson)
+blobV1.profileData.bio = 'Bio dari Vercel Blob'
+blobV1.profileData.avatar = '/uploads/blob-avatar.webp'
+const blobSaved1 = await blobStorage.savePortfolioData({
+  data: blobV1,
+  images: [{ filename: 'blob-avatar.webp', mimeType: 'image/webp', base64: makePaddedBase64(webpBytes) }]
+})
+assert.strictEqual(blobSaved1.ok, true)
+assert.deepStrictEqual(blobSaved1.savedImages, ['/uploads/blob-avatar.webp'])
+assert.strictEqual(blobSaved1.backupsCount, 1)
+
+const blobLive = await blobStorage.readPortfolioData()
+assert.strictEqual(blobLive.source, 'blob')
+assert.strictEqual(blobLive.data.profileData.bio, 'Bio dari Vercel Blob')
+
+const blobUpload = await blobStorage.readUploadFile('blob-avatar.webp')
+assert.ok(blobUpload && blobUpload.contentType === 'image/webp' && blobUpload.size === 2048)
+assert.strictEqual(await blobStorage.readUploadFile('../bad.webp'), null)
+
+for (let i = 2; i <= 17; i += 1) {
+  const next = structuredClone(blobV1)
+  next.profileData.bio = `Bio Blob versi ${i}`
+  await blobStorage.savePortfolioData({ data: next, images: [] })
+  await new Promise((r) => setTimeout(r, 2))
+}
+const blobBackupsAfterPrune = await blobStorage.listBackups()
+assert.strictEqual(blobBackupsAfterPrune.length, 15, 'Backup Blob harus dipangkas maksimal 15')
+
+const blobRestored = await blobStorage.restoreLatestBackup()
+assert.strictEqual(blobRestored.data.profileData.bio, 'Bio Blob versi 16')
+assert.strictEqual(blobRestored.backupsCount, 14)
+
+// 9. Vercel read-only fallback (no BLOB_READ_WRITE_TOKEN)
+const roEnv = {
+  VERCEL: '1',
+  VERCEL_ENV: 'production',
+  VERCEL_PROJECT_ID: 'prj_test',
+  ADMIN_PASSWORD: 'ro-password'
+}
+const roSecret1 = getOrCreateSessionSecret('/nonexistent-readonly-path', roEnv)
+const roSecret2 = getOrCreateSessionSecret('/nonexistent-readonly-path', roEnv)
+assert.strictEqual(roSecret1, roSecret2, 'Secret deterministik Vercel harus konsisten')
+assert.strictEqual(roSecret1.length, 64)
+
+const roStorage = createStorage({ rootDir: process.cwd(), defaultJsonPath, env: roEnv })
+assert.strictEqual(roStorage.mode, 'readonly')
+assert.strictEqual(roStorage.isWritable, false)
+const roHandler = createApiMiddleware({ rootDir: process.cwd(), env: roEnv, storage: roStorage })
+
+const invokeMockReq = async (fn, { method = 'GET', url = '/', headers = {}, body, query } = {}) => {
+  let statusCode = 200
+  let resHeaders = {}
+  const chunks = []
+  const res = new Writable({
+    write(chunk, _encoding, callback) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)))
+      callback()
+    }
+  })
+  res.writeHead = (status, hdrs = {}) => {
+    statusCode = status
+    resHeaders = { ...hdrs }
+  }
+  const done = new Promise((resolve, reject) => {
+    res.on('finish', resolve)
+    res.on('error', reject)
+  })
+  const req = { method, url, headers, socket: { remoteAddress: '127.0.0.1' } }
+  if (body !== undefined) req.body = body
+  if (query !== undefined) req.query = query
+  await fn(req, res)
+  await done
+  return {
+    status: statusCode,
+    headers: resHeaders,
+    buffer: Buffer.concat(chunks),
+    json() {
+      return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    }
+  }
+}
+
+const roPortfolio = await invokeMockReq(roHandler, { url: '/api/portfolio' })
+assert.strictEqual(roPortfolio.status, 200)
+assert.strictEqual(roPortfolio.json().storageMode, 'readonly')
+
+const roAuthGet = await invokeMockReq(roHandler, { url: '/api/admin/auth' })
+assert.strictEqual(roAuthGet.status, 200)
+assert.strictEqual(roAuthGet.json().storageWritable, false)
+
+const roLogin = await invokeMockReq(roHandler, {
+  method: 'POST',
+  url: '/api/admin/auth',
+  headers: { 'content-type': 'application/json', host: 'example.vercel.app', origin: 'https://example.vercel.app' },
+  body: { password: 'ro-password' }
+})
+assert.strictEqual(roLogin.status, 200)
+const roCookie = String(roLogin.headers['Set-Cookie'] || '').split(';')[0]
+
+const roSave = await invokeMockReq(roHandler, {
+  method: 'PUT',
+  url: '/api/admin/content',
+  headers: { 'content-type': 'application/json', host: 'example.vercel.app', origin: 'https://example.vercel.app', cookie: roCookie },
+  body: { data: rawJson, images: [] }
+})
+assert.strictEqual(roSave.status, 503, 'Simpan di mode readonly Vercel harus mengembalikan 503')
+
+// 10. Vercel Function wrappers (api/*) with pre-parsed req.body and req.query.file
+const tmpApiDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'portfolio-api-wrap-'))
+const prevDataDir = process.env.DATA_DIR
+const prevAdminPw = process.env.ADMIN_PASSWORD
+const prevVercel = process.env.VERCEL
+const prevVercelEnv = process.env.VERCEL_ENV
+const prevBlob = process.env.BLOB_READ_WRITE_TOKEN
+process.env.DATA_DIR = tmpApiDataDir
+process.env.ADMIN_PASSWORD = 'wrap-test-password'
+delete process.env.VERCEL
+delete process.env.VERCEL_ENV
+delete process.env.BLOB_READ_WRITE_TOKEN
+
+try {
+  const { default: portfolioFn } = await import('../api/portfolio.js')
+  const { default: authFn } = await import('../api/admin/auth.js')
+  const { default: contentFn } = await import('../api/admin/content.js')
+  const { default: uploadsFn } = await import('../api/uploads.js')
+
+  const pRes = await invokeMockReq(portfolioFn, { url: '/api/portfolio' })
+  assert.strictEqual(pRes.status, 200)
+  assert.strictEqual(pRes.json().source, 'default')
+
+  const aRes = await invokeMockReq(authFn, {
+    method: 'POST',
+    url: '/api/admin/auth',
+    headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+    body: { password: 'wrap-test-password' }
+  })
+  assert.strictEqual(aRes.status, 200)
+  const wrapCookie = String(aRes.headers['Set-Cookie'] || '').split(';')[0]
+
+  const wrapDraft = structuredClone(rawJson)
+  wrapDraft.profileData.bio = 'Saved via Vercel wrapper'
+  wrapDraft.profileData.avatar = '/uploads/wrap-avatar.webp'
+  const cRes = await invokeMockReq(contentFn, {
+    method: 'PUT',
+    url: '/api/admin/content',
+    headers: { host: 'localhost:3000', origin: 'http://localhost:3000', cookie: wrapCookie },
+    body: {
+      data: wrapDraft,
+      images: [{ filename: 'wrap-avatar.webp', mimeType: 'image/webp', base64: makePaddedBase64(webpBytes) }]
+    }
+  })
+  assert.strictEqual(cRes.status, 200)
+
+  const uRes = await invokeMockReq(uploadsFn, {
+    method: 'GET',
+    url: '/api/uploads?file=wrap-avatar.webp',
+    query: { file: 'wrap-avatar.webp' }
+  })
+  assert.strictEqual(uRes.status, 200)
+  assert.strictEqual(uRes.headers['Content-Type'], 'image/webp')
+  assert.strictEqual(uRes.buffer.byteLength, 2048)
+
+  const uMissing = await invokeMockReq(uploadsFn, { method: 'GET', url: '/api/uploads', query: {} })
+  assert.strictEqual(uMissing.status, 404)
+} finally {
+  if (prevDataDir === undefined) delete process.env.DATA_DIR
+  else process.env.DATA_DIR = prevDataDir
+  if (prevAdminPw === undefined) delete process.env.ADMIN_PASSWORD
+  else process.env.ADMIN_PASSWORD = prevAdminPw
+  if (prevVercel === undefined) delete process.env.VERCEL
+  else process.env.VERCEL = prevVercel
+  if (prevVercelEnv === undefined) delete process.env.VERCEL_ENV
+  else process.env.VERCEL_ENV = prevVercelEnv
+  if (prevBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN
+  else process.env.BLOB_READ_WRITE_TOKEN = prevBlob
+  fs.rmSync(tmpApiDataDir, { recursive: true, force: true })
+}
+
+console.log('✓ Semua 10 pengujian admin editor berhasil!')

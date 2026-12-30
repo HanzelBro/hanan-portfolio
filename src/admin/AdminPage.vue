@@ -49,6 +49,7 @@ const isEditorReady = computed(() => store.authState.value === 'authenticated')
 
 const canSave = computed(
   () =>
+    store.storageWritable.value &&
     store.hasChanges.value &&
     store.validation.value.valid &&
     !store.isPayloadTooLarge.value &&
@@ -142,7 +143,7 @@ const handleLogout = async () => {
           <AlertTriangle :size="16" aria-hidden="true" />
           <div>
             <strong>API server tidak aktif.</strong>
-            <p>Jalankan dengan <code>npm run dev</code> (lokal) atau <code>npm start</code> (VPS) agar editor dapat menyimpan langsung ke server.</p>
+            <p>Jalankan dengan <code>npm run dev</code>, <code>vercel dev</code> (lokal), atau <code>npm start</code> (VPS) agar editor dapat menyimpan langsung ke server.</p>
           </div>
         </div>
 
@@ -150,7 +151,15 @@ const handleLogout = async () => {
           <AlertTriangle :size="16" aria-hidden="true" />
           <div>
             <strong>Password admin belum diatur.</strong>
-            <p>Buat file <code>.env</code> di root proyek lalu isi <code>ADMIN_PASSWORD=password-anda</code>, kemudian restart server.</p>
+            <p>Buat file <code>.env</code> di root proyek (atau Environment Variables di Vercel) lalu isi <code>ADMIN_PASSWORD=password-anda</code>, kemudian restart server.</p>
+          </div>
+        </div>
+
+        <div v-if="store.apiAvailable.value && !store.storageWritable.value" class="notice-box notice-warn">
+          <AlertTriangle :size="16" aria-hidden="true" />
+          <div>
+            <strong>Storage Vercel Blob belum terhubung.</strong>
+            <p>Hubungkan Vercel Blob (<code>BLOB_READ_WRITE_TOKEN</code>) di pengaturan proyek Vercel agar tombol Simpan &amp; Tayangkan dapat menyimpan perubahan secara permanen.</p>
           </div>
         </div>
 
@@ -268,6 +277,14 @@ const handleLogout = async () => {
       </header>
 
       <main class="admin-main">
+        <div v-if="!store.storageWritable.value" class="notice-box notice-warn">
+          <AlertTriangle :size="16" aria-hidden="true" />
+          <div>
+            <strong>Storage Vercel Blob belum terhubung.</strong>
+            <p>Hubungkan Vercel Blob (<code>BLOB_READ_WRITE_TOKEN</code>) di pengaturan proyek Vercel agar tombol Simpan &amp; Tayangkan dapat menyimpan perubahan secara permanen.</p>
+          </div>
+        </div>
+
         <!-- Save success feedback -->
         <div v-if="store.saveSuccessMessage.value" class="notice-box notice-ok notice-dismissible">
           <div class="notice-content">
@@ -331,13 +348,13 @@ const handleLogout = async () => {
           <CheckCircle2 :size="15" aria-hidden="true" />
           <span>Validasi schema, privasi, dan aturan teks lulus.</span>
           <span v-if="store.activePendingImages.value.length > 0" class="mono">
-            · {{ store.activePendingImages.value.length }} gambar baru ({{ formatBytes(store.estimatedPayloadBytes.value) }} / 5,2 MB)
+            · {{ store.activePendingImages.value.length }} gambar baru ({{ formatBytes(store.estimatedPayloadBytes.value) }} / 4 MB)
           </span>
         </div>
 
         <p v-if="store.isPayloadTooLarge.value" class="notice-box notice-err">
           <AlertTriangle :size="16" aria-hidden="true" />
-          <span>Ukuran payload ({{ formatBytes(store.estimatedPayloadBytes.value) }}) melebihi batas 5,2 MB. Simpan bertahap dengan lebih sedikit gambar.</span>
+          <span>Ukuran payload ({{ formatBytes(store.estimatedPayloadBytes.value) }}) melebihi batas 4 MB. Simpan bertahap dengan lebih sedikit gambar.</span>
         </p>
 
         <!-- Tabs -->

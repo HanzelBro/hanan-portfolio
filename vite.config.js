@@ -6,6 +6,7 @@ import { createApiMiddleware } from './server/handler.js'
 const portfolioApiPlugin = () => ({
   name: 'portfolio-api-middleware',
   configureServer(server) {
+    if (process.env.VERCEL === '1') return
     loadEnv(process.cwd())
     const handleApi = createApiMiddleware({
       rootDir: process.cwd(),

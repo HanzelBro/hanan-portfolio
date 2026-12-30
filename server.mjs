@@ -4,16 +4,16 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadEnv, resolveDataDir } from './server/env.js'
 import { createApiMiddleware } from './server/handler.js'
-import { DEFAULT_DATA_PATH, readPortfolioData } from './server/storage.js'
+import { createStorage } from './server/storage.js'
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url))
 loadEnv(ROOT_DIR)
 
 const DATA_DIR = resolveDataDir(ROOT_DIR)
 const DIST_DIR = path.resolve(ROOT_DIR, 'dist')
-const DEFAULT_JSON_PATH = DEFAULT_DATA_PATH(ROOT_DIR)
 const PORT = Number(process.env.PORT) || 3000
 const HOST = process.env.HOST || '0.0.0.0'
+const storage = createStorage({ rootDir: ROOT_DIR, dataDir: DATA_DIR })
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -48,10 +48,10 @@ const getIndexTemplate = () => {
   return cachedTemplate
 }
 
-const serveIndexHtml = (req, res) => {
+const serveIndexHtml = async (req, res) => {
   try {
     const template = getIndexTemplate()
-    const { data } = readPortfolioData(DATA_DIR, DEFAULT_JSON_PATH)
+    const { data } = await storage.readPortfolioData()
     const injection = `<script>window.__PORTFOLIO_DATA__=${serializeForHtmlScript(data)};</script>`
     const html = template.includes('</head>')
       ? template.replace('</head>', `  ${injection}\n  </head>`)
@@ -74,7 +74,8 @@ const serveIndexHtml = (req, res) => {
 
 const handleApiRequest = createApiMiddleware({
   rootDir: ROOT_DIR,
-  dataDir: DATA_DIR
+  dataDir: DATA_DIR,
+  storage
 })
 
 const server = http.createServer(async (req, res) => {
@@ -92,7 +93,7 @@ const server = http.createServer(async (req, res) => {
     const urlObj = new URL(req.url || '/', 'http://localhost')
     const rawPathname = decodeURIComponent(urlObj.pathname)
     if (rawPathname === '/' || rawPathname === '/index.html') {
-      serveIndexHtml(req, res)
+      await serveIndexHtml(req, res)
       return
     }
 
@@ -130,7 +131,7 @@ const server = http.createServer(async (req, res) => {
       return
     }
 
-    serveIndexHtml(req, res)
+    await serveIndexHtml(req, res)
   } catch (err) {
     if (!res.headersSent) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })
