@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-ssr/
+/data/
 .vercel/
 .claude/
 *.local
@@ -9,6 +10,3 @@ dist-ssr/
 !.env.example
 .DS_Store
 Thumbs.db
-
-.vercel
-.env*

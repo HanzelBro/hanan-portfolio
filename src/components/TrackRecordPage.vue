@@ -1,6 +1,8 @@
 <script setup>
 import { computed } from 'vue'
+import { Printer } from 'lucide-vue-next'
 import { TRACK_TABS } from '../composables/useRouter.js'
+import { useSound } from '../composables/useSound.js'
 import { certificationsData, skillsData } from '../data/portfolioData.js'
 import ExperienceSection from './ExperienceSection.vue'
 import EducationSection from './EducationSection.vue'
@@ -15,6 +17,15 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['change-tab'])
+
+const { playClick } = useSound()
+
+const handlePrintCv = () => {
+  playClick()
+  if (typeof window !== 'undefined' && typeof window.print === 'function') {
+    window.print()
+  }
+}
 
 const totalSkills = computed(() =>
   skillsData.reduce((sum, cat) => sum + cat.items.length, 0)
@@ -31,11 +42,21 @@ const getTabCount = (tabId) => {
   <section id="rekam-jejak" class="track-page">
     <div class="container track-header-wrap">
       <div class="section-header track-header" data-reveal>
-        <span class="section-index">01</span>
-        <h1 class="section-title">Rekam Jejak & Kredensial</h1>
-        <p class="section-subtitle">
-          Pengalaman, pendidikan, {{ certificationsData.length }} sertifikasi terverifikasi, dan peta keahlian teknis
-        </p>
+        <div>
+          <h1 class="section-title">Rekam Jejak & Kredensial</h1>
+          <p class="section-subtitle">
+            Pengalaman, pendidikan, {{ certificationsData.length }} sertifikasi terverifikasi, dan peta keahlian teknis
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm track-cv-btn"
+          @click="handlePrintCv"
+        >
+          <Printer :size="15" :stroke-width="1.5" aria-hidden="true" />
+          <span>Cetak CV (PDF)</span>
+        </button>
       </div>
 
       <div class="track-tablist" role="tablist" aria-label="Bagian rekam jejak" data-reveal>
@@ -94,6 +115,23 @@ const getTabCount = (tabId) => {
 
 .track-header {
   margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .track-header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+}
+
+.track-cv-btn {
+  flex-shrink: 0;
 }
 
 .track-tablist {

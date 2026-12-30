@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#070a12" />
+    <meta name="theme-color" content="#0b0d14" />
     <script>
       try {
         const saved = localStorage.getItem('color-scheme');
         if (saved === 'light' || saved === 'dark') {
           document.querySelector('meta[name="color-scheme"]').content = saved;
           const themeMeta = document.querySelector('meta[name="theme-color"]');
-          if (themeMeta) themeMeta.content = saved === 'light' ? '#f4f7fb' : '#070a12';
+          if (themeMeta) themeMeta.content = saved === 'light' ? '#f5f7fa' : '#0b0d14';
         }
       } catch {}
     </script>
@@ -19,7 +19,7 @@
     <title>Hanan Alghazali | Fullstack Developer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230f766e'/><text x='16' y='21' font-size='13' font-family='monospace' font-weight='500' text-anchor='middle' fill='%23ffffff'>HA</text></svg>" />
   </head>
   <body>

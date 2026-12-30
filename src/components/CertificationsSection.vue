@@ -35,7 +35,6 @@ const getCategoryCount = (categoryId) => {
   <section id="sertifikasi" :class="['section', 'certifications-section', { 'is-embedded': props.embedded }]">
     <div class="container">
       <div class="section-header" data-reveal>
-        <span v-if="!props.embedded" class="section-index">01</span>
         <div class="certs-heading-row">
           <div>
             <component :is="props.embedded ? 'h2' : 'h1'" :class="['section-title', { 'embedded-title': props.embedded }]">
@@ -227,8 +226,7 @@ const getCategoryCount = (categoryId) => {
 
 @media (hover: hover) and (pointer: fine) {
   .ledger-row:hover {
-    background-color: color-mix(in srgb, var(--accent) 7%, transparent);
-    box-shadow: inset 2px 0 0 var(--accent);
+    background-color: color-mix(in srgb, var(--accent) 6%, transparent);
   }
 }
 

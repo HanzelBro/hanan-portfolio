@@ -13,7 +13,6 @@ const props = defineProps({
   <section id="pendidikan" :class="['section', 'education-section', { 'is-embedded': props.embedded }]">
     <div class="container">
       <div class="section-header" data-reveal>
-        <span v-if="!props.embedded" class="section-index">02</span>
         <h2 :class="['section-title', { 'embedded-title': props.embedded }]">Pendidikan, Skor Tes & Bahasa</h2>
         <p class="section-subtitle">
           Riwayat pendidikan formal, pemetaan kemampuan Bahasa Inggris, dan kemahiran bahasa
@@ -201,7 +200,6 @@ const props = defineProps({
 
 .node-teal {
   background-color: var(--accent);
-  box-shadow: 0 0 14px var(--glow-accent);
 }
 
 .node-muted {
@@ -312,9 +310,8 @@ const props = defineProps({
 }
 
 .strip-eyebrow {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0;
   color: var(--text-muted);
 }
 

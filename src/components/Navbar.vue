@@ -1,7 +1,8 @@
 <script setup>
-import { Sun, Moon, Search } from 'lucide-vue-next'
+import { Sun, Moon, Search, Volume2, VolumeX } from 'lucide-vue-next'
 import { profileData } from '../data/portfolioData.js'
 import { PAGES } from '../composables/useRouter.js'
+import { useSound } from '../composables/useSound.js'
 
 const props = defineProps({
   currentTheme: {
@@ -19,6 +20,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['toggle-theme', 'open-palette', 'navigate', 'open-contact'])
+
+const { soundEnabled, toggleSound } = useSound()
 
 const handleNav = (pageId) => {
   emit('navigate', pageId)
@@ -73,7 +76,7 @@ const handleNav = (pageId) => {
         <button
           type="button"
           class="palette-trigger"
-          aria-label="Buka command palette pencarian cepat (Ctrl+K)"
+          aria-label="Buka pencarian cepat"
           @click="emit('open-palette')"
         >
           <Search :size="15" :stroke-width="1.5" aria-hidden="true" />
@@ -83,10 +86,22 @@ const handleNav = (pageId) => {
 
         <button
           type="button"
+          :class="['icon-btn', { 'icon-btn-active': soundEnabled }]"
+          :aria-pressed="soundEnabled"
+          :aria-label="soundEnabled ? 'Bisukan efek suara UI' : 'Aktifkan efek suara UI'"
+          :title="soundEnabled ? 'Suara aktif' : 'Suara nonaktif (opt-in)'"
+          @click="toggleSound"
+        >
+          <Volume2 v-if="soundEnabled" :size="17" :stroke-width="1.5" aria-hidden="true" />
+          <VolumeX v-else :size="17" :stroke-width="1.5" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
           class="icon-btn"
           :aria-label="props.currentTheme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'"
           :title="props.currentTheme === 'dark' ? 'Mode terang' : 'Mode gelap'"
-          @click="emit('toggle-theme')"
+          @click="emit('toggle-theme', $event)"
         >
           <Sun v-if="props.currentTheme === 'dark'" :size="18" :stroke-width="1.5" aria-hidden="true" />
           <Moon v-else :size="18" :stroke-width="1.5" aria-hidden="true" />
@@ -135,9 +150,8 @@ const handleNav = (pageId) => {
   height: 32px;
   border-radius: 50%;
   object-fit: cover;
-  object-position: center top;
-  border: 1.5px solid color-mix(in srgb, var(--accent) 65%, transparent);
-  box-shadow: 0 0 12px var(--glow-accent);
+  object-position: center 18%;
+  border: 1px solid var(--border-strong);
   flex-shrink: 0;
 }
 
@@ -184,7 +198,12 @@ const handleNav = (pageId) => {
 }
 
 @media (min-width: 900px) {
-  .palette-label,
+  .palette-label {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 900px) and (pointer: fine) {
   .palette-kbd {
     display: inline-flex;
   }
@@ -296,5 +315,11 @@ const handleNav = (pageId) => {
 
 .icon-btn:active {
   transform: scale(0.97);
+}
+
+.icon-btn-active {
+  background-color: var(--accent-subtle);
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  color: var(--accent-subtle-text);
 }
 </style>

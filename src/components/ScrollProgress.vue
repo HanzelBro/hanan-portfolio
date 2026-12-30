@@ -63,7 +63,7 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 2px;
   z-index: 120;
   pointer-events: none;
   background-color: transparent;
@@ -74,7 +74,7 @@ onUnmounted(() => {
   height: 100%;
   transform: scaleX(0);
   transform-origin: left center;
-  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-cyan) 45%, var(--accent-emerald) 75%, var(--accent-amber) 100%);
+  background-color: var(--accent);
   will-change: transform;
 }
 </style>

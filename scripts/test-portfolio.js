@@ -24,7 +24,7 @@ assert.strictEqual(profileData.email, 'hanan.alghazali.id@gmail.com', 'Email pro
 assert.strictEqual(profileData.github, 'https://github.com/HanzelBro', 'Tautan GitHub harus sesuai')
 assert.ok(profileData.credly.includes('hanan-alghazali-larp'), 'Tautan Credly harus sesuai')
 assert.ok(experiencesData.length >= 4, 'Harus ada minimal 4 data pengalaman/organisasi/prestasi')
-assert.ok(projectsData.length >= 4, 'Harus ada minimal 4 data proyek')
+assert.ok(projectsData.length >= 6, 'Harus ada minimal 6 data proyek')
 assert.ok(educationData.length >= 2, 'Harus ada minimal 2 data pendidikan')
 assert.strictEqual(certificationCategories.length, 4, 'Harus ada 4 kategori sertifikasi')
 assert.ok(certificationsData.length >= 23, 'Harus ada minimal 23 data sertifikasi dan badge')
@@ -72,6 +72,9 @@ const filterBySearch = (query) => {
 }
 assert.ok(filterBySearch('Antigravity').length > 0, 'Pencarian Antigravity harus menemukan hasil')
 assert.ok(filterBySearch('KMIPN').length > 0, 'Pencarian KMIPN harus menemukan hasil')
+assert.ok(filterBySearch('SpiruTwin').length > 0, 'Pencarian SpiruTwin harus menemukan hasil')
+assert.ok(filterBySearch('SocratesRead').length > 0, 'Pencarian SocratesRead harus menemukan hasil')
+assert.ok(filterBySearch('JageSambas').length > 0, 'Pencarian JageSambas harus menemukan hasil')
 assert.strictEqual(filterBySearch('nonexistentquery12345').length, 0, 'Query acak harus menghasilkan 0 (memicu empty state)')
 
 // 4. Form Validation Logic Test
@@ -95,13 +98,42 @@ const certsSectionPath = path.resolve('src/components/CertificationsSection.vue'
 const mobileNavPath = path.resolve('src/components/MobileBottomNav.vue')
 const featuredPath = path.resolve('src/components/FeaturedProjects.vue')
 const trackRecordPath = path.resolve('src/components/TrackRecordPage.vue')
+const petComposablePath = path.resolve('src/composables/usePet.js')
+const vtComposablePath = path.resolve('src/composables/useViewTransition.js')
+const petCanvasPath = path.resolve('src/components/AntigravityPetCanvas.vue')
+const petDockPath = path.resolve('src/components/AntigravityPetDock.vue')
+const soundComposablePath = path.resolve('src/composables/useSound.js')
+const safeRailLabPath = path.resolve('src/components/SafeRailLab.vue')
+const spiruTwinLabPath = path.resolve('src/components/SpiruTwinLab.vue')
+const featuredCertsPath = path.resolve('src/components/FeaturedCertifications.vue')
+const labModalPath = path.resolve('src/components/LabModal.vue')
+const printableCvPath = path.resolve('src/components/PrintableCV.vue')
+const mainCssPath = path.resolve('src/assets/main.css')
 const indexHtmlPath = path.resolve('index.html')
 assert.ok(fs.existsSync(routerPath), 'src/composables/useRouter.js harus tersedia')
 assert.ok(fs.existsSync(certsSectionPath), 'src/components/CertificationsSection.vue harus tersedia')
 assert.ok(fs.existsSync(mobileNavPath), 'src/components/MobileBottomNav.vue harus tersedia')
 assert.ok(fs.existsSync(featuredPath), 'src/components/FeaturedProjects.vue harus tersedia')
 assert.ok(fs.existsSync(trackRecordPath), 'src/components/TrackRecordPage.vue harus tersedia')
+assert.ok(fs.existsSync(petComposablePath), 'src/composables/usePet.js harus tersedia')
+assert.ok(fs.existsSync(vtComposablePath), 'src/composables/useViewTransition.js harus tersedia')
+assert.ok(fs.existsSync(petCanvasPath), 'src/components/AntigravityPetCanvas.vue harus tersedia')
+assert.ok(fs.existsSync(petDockPath), 'src/components/AntigravityPetDock.vue harus tersedia')
+assert.ok(fs.existsSync(soundComposablePath), 'src/composables/useSound.js harus tersedia')
+assert.ok(fs.existsSync(safeRailLabPath), 'src/components/SafeRailLab.vue harus tersedia')
+assert.ok(fs.existsSync(spiruTwinLabPath), 'src/components/SpiruTwinLab.vue harus tersedia')
+assert.ok(fs.existsSync(featuredCertsPath), 'src/components/FeaturedCertifications.vue harus tersedia')
+assert.ok(fs.existsSync(labModalPath), 'src/components/LabModal.vue harus tersedia')
+assert.ok(fs.existsSync(printableCvPath), 'src/components/PrintableCV.vue harus tersedia')
+const soundContent = fs.readFileSync(soundComposablePath, 'utf-8')
+assert.ok(soundContent.includes('playAlert') && soundContent.includes('alertSoundEnabled'), 'useSound.js harus mengekspor playAlert dan alertSoundEnabled')
+const petContent = fs.readFileSync(petComposablePath, 'utf-8')
+assert.ok(petContent.includes('PET_ACCESSORIES'), 'usePet.js harus mendefinisikan PET_ACCESSORIES')
+const mainCssContent = fs.readFileSync(mainCssPath, 'utf-8')
+assert.ok(mainCssContent.includes('@media print'), 'main.css harus menyertakan stylesheet @media print')
 const routerContent = fs.readFileSync(routerPath, 'utf-8')
+assert.ok(routerContent.includes("'spirutwin'") && routerContent.includes("'saferail'"), "Router harus menyertakan lab 'spirutwin' dan 'saferail'")
+assert.ok(!/PROJECT_LABS\s*=\s*\[[^\]]*'pet'/.test(routerContent), "PROJECT_LABS tidak boleh lagi menyertakan 'pet'")
 for (const pageId of ['beranda', 'proyek', 'rekam-jejak']) {
   assert.ok(routerContent.includes(`id: '${pageId}'`), `Router harus mendefinisikan laman: ${pageId}`)
 }
@@ -128,7 +160,12 @@ const forbiddenPatterns = [
   { pattern: 'DecryptedText', message: 'Komponen slop DecryptedText masih direferensikan' },
   { pattern: 'TiltCard', message: 'Komponen slop TiltCard masih direferensikan' },
   { pattern: 'SpotlightCard', message: 'Komponen slop SpotlightCard masih direferensikan' },
-  { pattern: 'transition: all', message: 'Gunakan transition properti spesifik, bukan transition: all' }
+  { pattern: 'transition: all', message: 'Gunakan transition properti spesifik, bukan transition: all' },
+  { pattern: 'aurora-orb', message: 'Slop aurora-orb tidak boleh muncul lagi' },
+  { pattern: 'portrait-ring', message: 'Slop portrait-ring halo tidak boleh muncul lagi' },
+  { pattern: 'floating-badge', message: 'Slop floating-badge tidak boleh muncul lagi' },
+  { pattern: 'background-clip: text', message: 'Gradient text slop tidak boleh digunakan' },
+  { pattern: 'Sparkles', message: 'Ikon dekoratif Sparkles tidak boleh digunakan' }
 ]
 const checkSrcIntegrity = (dir) => {
   const files = fs.readdirSync(dir)

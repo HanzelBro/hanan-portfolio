@@ -20,7 +20,6 @@ const getNodeTone = (type) => {
   <section id="pengalaman" :class="['section', 'experience-section', { 'is-embedded': props.embedded }]">
     <div class="container">
       <div class="section-header" data-reveal>
-        <span v-if="!props.embedded" class="section-index">01</span>
         <component :is="props.embedded ? 'h2' : 'h1'" :class="['section-title', { 'embedded-title': props.embedded }]">
           Pengalaman, Organisasi & Prestasi
         </component>
@@ -123,14 +122,8 @@ const getNodeTone = (type) => {
   top: 10px;
   bottom: 10px;
   left: 6px;
-  width: 2px;
-  background: linear-gradient(
-    180deg,
-    var(--accent) 0%,
-    color-mix(in srgb, var(--accent-cyan) 45%, var(--border-strong)) 55%,
-    var(--border-hairline) 100%
-  );
-  border-radius: 999px;
+  width: 1px;
+  background-color: var(--border-strong);
 }
 
 @media (min-width: 768px) {
@@ -190,10 +183,9 @@ const getNodeTone = (type) => {
 }
 
 .timeline-type {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
 }
 
 .timeline-rail-cell {
@@ -223,17 +215,14 @@ const getNodeTone = (type) => {
 
 .node-teal {
   background-color: var(--accent);
-  box-shadow: 0 0 14px var(--glow-accent);
 }
 
 .node-amber {
   background-color: var(--accent-amber);
-  box-shadow: 0 0 14px var(--glow-amber);
 }
 
 .node-emerald {
-  background-color: var(--accent-emerald);
-  box-shadow: 0 0 14px var(--glow-emerald);
+  background-color: var(--success);
 }
 
 .timeline-content {

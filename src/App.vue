@@ -1,26 +1,37 @@
 <script setup>
-import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import gsap from 'gsap'
 import { useRouter } from './composables/useRouter.js'
-import { projectsData } from './data/portfolioData.js'
+import { usePet } from './composables/usePet.js'
+import { useSound } from './composables/useSound.js'
+import { runThemeTransition } from './composables/useViewTransition.js'
+import { projectsData, isPreviewMode, resetPortfolioPreview } from './data/portfolioData.js'
+import PreviewBanner from './admin/components/PreviewBanner.vue'
 import AmbientStage from './components/AmbientStage.vue'
 import ScrollProgress from './components/ScrollProgress.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import Navbar from './components/Navbar.vue'
 import MobileBottomNav from './components/MobileBottomNav.vue'
+import AntigravityPetDock from './components/AntigravityPetDock.vue'
 import HeroSection from './components/HeroSection.vue'
 import TechMarquee from './components/TechMarquee.vue'
 import FeaturedProjects from './components/FeaturedProjects.vue'
+import FeaturedCertifications from './components/FeaturedCertifications.vue'
 import InteractiveTerminal from './components/InteractiveTerminal.vue'
 import ProjectsSection from './components/ProjectsSection.vue'
 import TrackRecordPage from './components/TrackRecordPage.vue'
 import ProjectModal from './components/ProjectModal.vue'
+import LabModal from './components/LabModal.vue'
 import ContactSection from './components/ContactSection.vue'
 import FooterSection from './components/FooterSection.vue'
+import PrintableCV from './components/PrintableCV.vue'
+
+const AdminPage = defineAsyncComponent(() => import('./admin/AdminPage.vue'))
 
 const STORAGE_KEY = 'color-scheme'
+const ROBOTS_META_SELECTOR = 'meta[name="robots"][data-admin-noindex="true"]'
 
 const {
   currentPage,
@@ -31,10 +42,15 @@ const {
   getAdjacentPages
 } = useRouter()
 
+const pet = usePet()
+const { playClick, playToggle } = useSound()
+
 const currentTheme = ref('dark')
 const isPaletteOpen = ref(false)
 const isContactOpen = ref(false)
 const selectedProject = ref(null)
+const activeLab = ref(null)
+const projectSearchPreset = ref('')
 const pageContainerRef = ref(null)
 
 const adjacentPages = computed(() => getAdjacentPages(currentPage.value))
@@ -55,42 +71,108 @@ const syncMeta = (val) => {
   }
   const themeMeta = document.querySelector('meta[name="theme-color"]')
   if (themeMeta) {
-    themeMeta.content = val === 'light' ? '#f4f7fb' : '#070a12'
+    themeMeta.content = val === 'light' ? '#f5f7fa' : '#0b0d14'
   }
 }
 
-const toggleTheme = () => {
+const toggleTheme = (originEvent = null) => {
   const target = currentTheme.value === 'dark' ? 'light' : 'dark'
-  currentTheme.value = target
-  try {
-    localStorage.setItem(STORAGE_KEY, target)
-  } catch {
-    // Ignore storage access errors
-  }
-  syncMeta(target)
+  playToggle(target === 'light')
+  runThemeTransition(async () => {
+    currentTheme.value = target
+    try {
+      localStorage.setItem(STORAGE_KEY, target)
+    } catch {
+      // Ignore storage access errors
+    }
+    syncMeta(target)
+    await nextTick()
+  }, originEvent)
+  pet.reactToTheme(target)
 }
 
 const handleNavigate = (pageId, options) => {
+  playClick()
   if (isContactOpen.value) {
     isContactOpen.value = false
   }
+  if (gsapCtx) {
+    gsapCtx.revert()
+    gsapCtx = null
+  }
+  if (pageId === 'proyek') {
+    projectSearchPreset.value = options?.projectQuery || ''
+  } else {
+    projectSearchPreset.value = ''
+  }
   navigateTo(pageId, options)
+  if (pageId !== 'admin') {
+    pet.reactToRoute(pageId, options?.tab || (pageId === 'rekam-jejak' ? currentTrackTab.value : null))
+  }
 }
 
-const handleTrackTabChange = async (tabId) => {
+const handleEnterPreview = () => {
+  handleNavigate('beranda')
+}
+
+const handleExitPreview = () => {
+  playClick()
+  resetPortfolioPreview()
+}
+
+watch(
+  currentPage,
+  (page) => {
+    if (typeof document === 'undefined') return
+    const existing = document.head.querySelector(ROBOTS_META_SELECTOR)
+    if (page === 'admin') {
+      if (!existing) {
+        const meta = document.createElement('meta')
+        meta.setAttribute('name', 'robots')
+        meta.setAttribute('content', 'noindex, nofollow')
+        meta.setAttribute('data-admin-noindex', 'true')
+        document.head.appendChild(meta)
+      }
+    } else if (existing) {
+      existing.remove()
+    }
+  },
+  { immediate: true }
+)
+
+const handleTrackTabChange = (tabId) => {
+  if (tabId === currentTrackTab.value) return
+  playClick()
   setTrackTab(tabId)
-  await nextTick()
-  animatePageReveals()
+  pet.reactToRoute('rekam-jejak', tabId)
+}
+
+const handleOpenLab = (labId) => {
+  if (labId !== 'saferail' && labId !== 'spirutwin') return
+  playClick()
+  selectedProject.value = null
+  isContactOpen.value = false
+  activeLab.value = labId
+}
+
+const handleCloseLab = () => {
+  activeLab.value = null
+  if (typeof window !== 'undefined' && window.location.hash.includes('lab=')) {
+    const baseHash = window.location.hash.split('?')[0] || '#/proyek'
+    window.history.replaceState(null, '', baseHash)
+  }
 }
 
 const handleOpenProject = (project) => {
   selectedProject.value = project
+  pet.reactToProject(project)
 }
 
 const handleOpenProjectFromPalette = (projectId) => {
   const found = projectsData.find((p) => p.id === projectId)
   if (found) {
     selectedProject.value = found
+    pet.reactToProject(found)
   }
 }
 
@@ -98,6 +180,9 @@ const applyHashSync = () => {
   const route = syncFromHash()
   if (route.openContact) {
     isContactOpen.value = true
+  }
+  if (route.lab === 'saferail' || route.lab === 'spirutwin') {
+    activeLab.value = route.lab
   }
 }
 
@@ -152,10 +237,20 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <AmbientStage />
-  <ScrollProgress :route-key="currentPage + ':' + currentTrackTab" />
+  <template v-if="currentPage === 'admin'">
+    <AdminPage
+      :current-theme="currentTheme"
+      @toggle-theme="toggleTheme"
+      @preview="handleEnterPreview"
+      @exit-admin="handleNavigate('beranda')"
+    />
+  </template>
 
-  <div class="app-layout">
+  <template v-else>
+    <AmbientStage />
+    <ScrollProgress :route-key="currentPage + ':' + currentTrackTab" />
+
+    <div class="app-layout">
     <a href="#main-content" class="skip-link">
       Loncat ke konten utama
     </a>
@@ -171,7 +266,7 @@ onUnmounted(() => {
     />
 
     <main id="main-content" role="main" class="main-content">
-      <Transition name="page-fade" mode="out-in" @after-enter="animatePageReveals">
+      <Transition name="page-fade" mode="out-in">
         <div :key="currentPage" ref="pageContainerRef" class="page-view">
           <template v-if="currentPage === 'beranda'">
             <HeroSection
@@ -179,20 +274,27 @@ onUnmounted(() => {
               @navigate="handleNavigate"
               @open-contact="isContactOpen = true"
             />
-            <TechMarquee />
+            <TechMarquee @navigate="handleNavigate" />
             <FeaturedProjects
               @open-project="handleOpenProject"
               @navigate="handleNavigate"
+              @open-lab="handleOpenLab"
             />
+            <FeaturedCertifications @navigate="handleNavigate" />
             <InteractiveTerminal
               @toggle-theme="toggleTheme"
               @navigate="handleNavigate"
               @open-contact="isContactOpen = true"
+              @open-lab="handleOpenLab"
             />
           </template>
 
           <template v-else-if="currentPage === 'proyek'">
-            <ProjectsSection @open-project="handleOpenProject" />
+            <ProjectsSection
+              :initial-query="projectSearchPreset"
+              @open-project="handleOpenProject"
+              @open-lab="handleOpenLab"
+            />
           </template>
 
           <template v-else-if="currentPage === 'rekam-jejak'">
@@ -248,9 +350,18 @@ onUnmounted(() => {
     @open-contact="isContactOpen = true"
   />
 
+  <AntigravityPetDock />
+
   <ProjectModal
     :project="selectedProject"
     @close="selectedProject = null"
+    @open-lab="handleOpenLab"
+  />
+
+  <LabModal
+    :lab="activeLab"
+    @close="handleCloseLab"
+    @change-lab="activeLab = $event"
   />
 
   <ContactSection
@@ -267,7 +378,17 @@ onUnmounted(() => {
     @open-project="handleOpenProjectFromPalette"
     @navigate="handleNavigate"
     @open-contact="isContactOpen = true"
+    @open-lab="handleOpenLab"
   />
+
+  <PrintableCV />
+
+  <PreviewBanner
+    v-if="isPreviewMode"
+    @back-to-editor="handleNavigate('admin')"
+    @exit-preview="handleExitPreview"
+  />
+  </template>
 </template>
 
 <style scoped>
@@ -334,9 +455,8 @@ onUnmounted(() => {
 }
 
 .pager-eyebrow {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 12px;
+  letter-spacing: 0;
   color: var(--text-muted);
 }
 

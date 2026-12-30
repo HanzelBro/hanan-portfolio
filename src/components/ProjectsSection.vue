@@ -1,15 +1,36 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useEventListener } from '@vueuse/core'
-import { Search, X, Code2, ArrowUpRight } from 'lucide-vue-next'
+import {
+  Search,
+  X,
+  Code2,
+  ArrowUpRight
+} from 'lucide-vue-next'
 import { projectsData, projectCategories } from '../data/portfolioData.js'
-import InteractiveCard from './InteractiveCard.vue'
 
-const emit = defineEmits(['open-project'])
+const props = defineProps({
+  initialQuery: {
+    type: String,
+    default: ''
+  }
+})
+
+const emit = defineEmits(['open-project', 'open-lab'])
 
 const activeCategory = ref('all')
-const searchQuery = ref('')
+const searchQuery = ref(props.initialQuery || '')
 const searchInputRef = ref(null)
+
+watch(
+  () => props.initialQuery,
+  (val) => {
+    searchQuery.value = val || ''
+    if (val) {
+      activeCategory.value = 'all'
+    }
+  }
+)
 
 const filteredProjects = computed(() => {
   const query = searchQuery.value.toLowerCase().trim()
@@ -49,7 +70,6 @@ const openProjectModal = (project) => {
   <section id="proyek" class="section projects-section">
     <div class="container">
       <div class="section-header" data-reveal>
-        <span class="section-index">01</span>
         <h1 class="section-title">Proyek & Karya Pilihan</h1>
         <p class="section-subtitle">
           Perangkat lunak open source, karya kompetisi nasional, dan kolaborasi teknologi lengkap dengan preview visualnya
@@ -105,13 +125,11 @@ const openProjectModal = (project) => {
         </span>
       </div>
 
-      <div v-if="filteredProjects.length > 0" class="projects-grid">
-        <InteractiveCard
+      <div v-if="filteredProjects.length > 0" class="projects-list">
+        <article
           v-for="project in filteredProjects"
           :key="project.id"
-          tag="article"
-          class="project-card"
-          :max-tilt="4"
+          class="project-split-row"
           data-reveal
         >
           <button
@@ -126,15 +144,21 @@ const openProjectModal = (project) => {
               class="project-media-img"
               loading="lazy"
             />
-            <div class="media-overlay" aria-hidden="true"></div>
-            <div class="media-badges">
-              <span class="badge media-badge-cat">{{ project.categoryLabel }}</span>
-              <span v-if="project.featured" class="badge media-badge-featured">Unggulan</span>
-            </div>
           </button>
 
           <div class="project-content">
-            <h3 class="project-card-title">{{ project.title }}</h3>
+            <div class="project-meta-line">
+              <span class="meta-category mono">{{ project.categoryLabel }}</span>
+              <template v-if="project.status">
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span class="meta-status mono">{{ project.status }}</span>
+              </template>
+              <template v-if="project.featured">
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span class="meta-featured mono">Unggulan</span>
+              </template>
+            </div>
+            <h3 class="project-row-title">{{ project.title }}</h3>
             <p class="project-summary">{{ project.summary }}</p>
 
             <div class="project-tags">
@@ -150,6 +174,22 @@ const openProjectModal = (project) => {
               </div>
 
               <div class="project-actions">
+                <button
+                  v-if="project.id === 2"
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  @click="emit('open-lab', 'spirutwin')"
+                >
+                  Coba Simulasi
+                </button>
+                <button
+                  v-else-if="project.id === 3"
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  @click="emit('open-lab', 'saferail')"
+                >
+                  Coba Simulasi
+                </button>
                 <button
                   type="button"
                   class="btn btn-secondary btn-sm"
@@ -169,6 +209,17 @@ const openProjectModal = (project) => {
                   <Code2 :size="16" :stroke-width="1.5" aria-hidden="true" />
                 </a>
                 <a
+                  v-else-if="project.demoUrl"
+                  :href="project.demoUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="icon-link-btn"
+                  :aria-label="(project.demoLabel || 'Buka ' + project.title) + ' (buka di tab baru)'"
+                  :title="project.demoLabel || 'Buka Live Demo'"
+                >
+                  <ArrowUpRight :size="16" :stroke-width="1.5" aria-hidden="true" />
+                </a>
+                <a
                   v-else-if="project.referenceUrl"
                   :href="project.referenceUrl"
                   target="_blank"
@@ -182,7 +233,7 @@ const openProjectModal = (project) => {
               </div>
             </div>
           </div>
-        </InteractiveCard>
+        </article>
       </div>
 
       <div v-else class="empty-state-card">
@@ -298,9 +349,16 @@ const openProjectModal = (project) => {
 }
 
 .search-kbd {
+  display: none;
   position: absolute;
   right: 8px;
   pointer-events: none;
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  .search-kbd {
+    display: inline-flex;
+  }
 }
 
 .clear-search-btn {
@@ -333,27 +391,31 @@ const openProjectModal = (project) => {
   color: var(--text-muted);
 }
 
-/* Projects Grid */
-.projects-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px;
-}
-
-@media (min-width: 768px) {
-  .projects-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.project-card {
-  background-color: color-mix(in srgb, var(--bg-card) 92%, transparent);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm), var(--surface-highlight);
+/* Projects Editorial Split Rows */
+.projects-list {
   display: flex;
   flex-direction: column;
+}
+
+.project-split-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.project-split-row:first-child {
+  border-top: 1px solid var(--border-hairline);
+}
+
+@media (min-width: 820px) {
+  .project-split-row {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+    gap: 28px;
+    align-items: center;
+    padding: 32px 0;
+  }
 }
 
 .project-media-btn {
@@ -361,7 +423,8 @@ const openProjectModal = (project) => {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border: none;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
   padding: 0;
   background-color: var(--bg-raised);
   overflow: hidden;
@@ -373,89 +436,79 @@ const openProjectModal = (project) => {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 520ms var(--ease-out);
+  transition: transform 420ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .project-card:hover .project-media-img {
-    transform: scale(1.05);
+  .project-split-row:hover .project-media-img {
+    transform: scale(1.03);
   }
 }
 
-.media-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(7, 10, 18, 0.08) 0%, rgba(7, 10, 18, 0.58) 100%);
-  pointer-events: none;
-}
-
-.media-badges {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 12px;
+.project-meta-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  z-index: 1;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
-.media-badge-cat {
-  background-color: rgba(7, 10, 18, 0.72);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #5eead4;
-  backdrop-filter: blur(8px);
+.meta-category {
+  color: var(--accent-subtle-text);
 }
 
-.media-badge-featured {
-  background-color: rgba(245, 158, 11, 0.18);
-  border-color: rgba(245, 158, 11, 0.45);
-  color: #fcd34d;
-  backdrop-filter: blur(8px);
+.meta-status {
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  background-color: var(--success-bg);
+  color: var(--success);
+  font-size: 11px;
+}
+
+.meta-featured {
+  color: var(--accent-amber);
 }
 
 .project-content {
-  position: relative;
-  z-index: 3;
-  padding: 20px 22px 22px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  flex-grow: 1;
+  gap: 10px;
+  min-width: 0;
 }
 
-.project-card-title {
-  font-size: 20px;
+.project-row-title {
+  font-size: clamp(19px, 2.2vw, 22px);
   font-weight: 600;
   color: var(--text-primary);
+  line-height: 1.3;
 }
 
 .project-summary {
-  font-size: 14px;
+  font-size: 14.5px;
   color: var(--text-secondary);
-  line-height: 1.6;
+  line-height: 1.65;
+  max-width: 64ch;
 }
 
 .project-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  padding-top: 2px;
 }
 
 .tag-pill {
   font-size: 12px;
-  padding: 4px 8px;
-  background-color: var(--bg-raised);
+  padding: 3px 8px;
+  background-color: transparent;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
 }
 
 .project-footer {
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-hairline);
+  padding-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -490,6 +543,7 @@ const openProjectModal = (project) => {
 .project-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   flex-shrink: 0;
 }
@@ -498,9 +552,9 @@ const openProjectModal = (project) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  background-color: var(--bg-raised);
+  width: 38px;
+  height: 38px;
+  background-color: transparent;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   color: var(--text-secondary);
@@ -555,7 +609,7 @@ const openProjectModal = (project) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .project-card:hover .project-media-img {
+  .project-split-row:hover .project-media-img {
     transform: none;
   }
 }

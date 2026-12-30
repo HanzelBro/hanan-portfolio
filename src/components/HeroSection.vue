@@ -1,123 +1,175 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { useClipboard } from '@vueuse/core'
-import gsap from 'gsap'
 import {
   ArrowUpRight,
   Copy,
   Check,
   MapPin,
-  Terminal,
-  Trophy,
-  Cloud,
-  Sparkles,
-  Search
+  Search,
+  Printer
 } from 'lucide-vue-next'
-import InteractiveCard from './InteractiveCard.vue'
 import { profileData } from '../data/portfolioData.js'
+import { usePet } from '../composables/usePet.js'
+import { useSound } from '../composables/useSound.js'
+import AntigravityPetCanvas from './AntigravityPetCanvas.vue'
 
 const emit = defineEmits(['open-palette', 'navigate', 'open-contact'])
+
+const {
+  PET_CHARACTERS,
+  character,
+  styleMode,
+  accessory,
+  mood,
+  bubble,
+  jumpSignal,
+  petMe,
+  setCharacter,
+  toggleStyleMode,
+  say,
+  triggerJump
+} = usePet()
+
+const { playClick } = useSound()
+
+const handlePrintCv = () => {
+  playClick()
+  if (typeof window !== 'undefined' && typeof window.print === 'function') {
+    window.print()
+  }
+}
 
 const { copy, copied } = useClipboard({
   source: () => profileData.email,
   copiedDuring: 2000
 })
 
-const typedRole = ref(profileData.roles[0])
-const countBadges = ref(0)
-const countToeic = ref(0)
-const countCerts = ref(0)
+const activeRoleIndex = ref(0)
+const displayedRole = ref(profileData.roles[0] || '')
+const isDeleting = ref(false)
+let typeTimer = null
+let reducedMotion = false
 
-let roleTimer = null
-let roleIdx = 0
-let charIdx = profileData.roles[0].length
-let isDeleting = true
-let gsapCtx = null
+const ROLE_NOTES = {
+  'Fullstack Web Developer': 'Fokus web fullstack dengan Vue, Node.js, dan basis data relasional.',
+  'AI & Gemini Integrator': 'Tersertifikasi Gemini Universitas & aktif bereksperimen di Google AI Studio.',
+  'Google Cloud Builder': '11 Google Cloud Skill Badges terverifikasi di Credly.',
+  'Linux & IoT Tinkerer': 'Administrasi server Linux dan proyek SafeRail IoT Arduino + AI.'
+}
 
-const stepTyping = () => {
-  const target = profileData.roles[roleIdx]
-  if (isDeleting) {
-    charIdx -= 1
-    typedRole.value = target.slice(0, charIdx)
-    if (charIdx <= 0) {
-      isDeleting = false
-      roleIdx = (roleIdx + 1) % profileData.roles.length
-      roleTimer = setTimeout(stepTyping, 280)
-      return
-    }
-    roleTimer = setTimeout(stepTyping, 34)
-  } else {
-    charIdx += 1
-    typedRole.value = target.slice(0, charIdx)
-    if (charIdx >= target.length) {
-      isDeleting = true
-      roleTimer = setTimeout(stepTyping, 1800)
-      return
-    }
-    roleTimer = setTimeout(stepTyping, 56)
+const clearTypeTimer = () => {
+  if (typeTimer !== null) {
+    clearTimeout(typeTimer)
+    typeTimer = null
   }
 }
 
-onMounted(() => {
-  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const scheduleTypeTick = (delay) => {
+  clearTypeTimer()
+  typeTimer = setTimeout(runTypeTick, delay)
+}
 
-  if (prefersReduced) {
-    countBadges.value = 11
-    countToeic.value = 820
-    countCerts.value = 23
-    return
+const runTypeTick = () => {
+  if (reducedMotion) return
+  const fullRole = profileData.roles[activeRoleIndex.value] || ''
+  if (!isDeleting.value) {
+    if (displayedRole.value.length < fullRole.length) {
+      displayedRole.value = fullRole.slice(0, displayedRole.value.length + 1)
+      scheduleTypeTick(58)
+    } else {
+      isDeleting.value = true
+      scheduleTypeTick(2100)
+    }
+  } else {
+    if (displayedRole.value.length > 0) {
+      displayedRole.value = displayedRole.value.slice(0, -1)
+      scheduleTypeTick(32)
+    } else {
+      isDeleting.value = false
+      activeRoleIndex.value = (activeRoleIndex.value + 1) % profileData.roles.length
+      scheduleTypeTick(280)
+    }
   }
+}
 
-  roleTimer = setTimeout(stepTyping, 1500)
+const advanceRole = () => {
+  clearTypeTimer()
+  const total = profileData.roles.length
+  if (total === 0) return
+  activeRoleIndex.value = (activeRoleIndex.value + 1) % total
+  const nextRole = profileData.roles[activeRoleIndex.value] || ''
+  displayedRole.value = nextRole
+  isDeleting.value = true
+  playClick()
+  triggerJump()
+  say(ROLE_NOTES[nextRole] || nextRole, 'curious', 3600)
+  if (!reducedMotion) {
+    scheduleTypeTick(2400)
+  }
+}
 
-  const counters = { badges: 0, toeic: 0, certs: 0 }
-  gsapCtx = gsap.context(() => {
-    gsap.to(counters, {
-      badges: 11,
-      toeic: 820,
-      certs: 23,
-      duration: 1.35,
-      delay: 0.2,
-      ease: 'power3.out',
-      onUpdate: () => {
-        countBadges.value = Math.round(counters.badges)
-        countToeic.value = Math.round(counters.toeic)
-        countCerts.value = Math.round(counters.certs)
-      }
-    })
-  })
+watch(
+  () => profileData.roles.join('|'),
+  () => {
+    clearTypeTimer()
+    activeRoleIndex.value = 0
+    displayedRole.value = profileData.roles[0] || ''
+    isDeleting.value = true
+    if (!reducedMotion && profileData.roles.length > 0) {
+      scheduleTypeTick(2100)
+    }
+  }
+)
+
+onMounted(() => {
+  reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const initialRole = profileData.roles[0] || ''
+  displayedRole.value = initialRole
+  if (!reducedMotion) {
+    isDeleting.value = true
+    scheduleTypeTick(2100)
+  }
 })
 
 onUnmounted(() => {
-  if (roleTimer) clearTimeout(roleTimer)
-  if (gsapCtx) gsapCtx.revert()
+  clearTypeTimer()
 })
 </script>
 
 <template>
   <section id="tentang" class="hero-section">
+    <div class="hero-backdrop" aria-hidden="true">
+      <div class="hero-grid-accent"></div>
+      <div class="hero-wash-accent"></div>
+    </div>
+
     <div class="container hero-container">
       <div class="hero-content">
-        <div class="hero-badges-row">
-          <span class="status-pill">
+        <div class="hero-meta-row">
+          <span class="status-meta">
             <span class="status-dot" aria-hidden="true"></span>
             <span>Terbuka untuk kolaborasi & proyek</span>
           </span>
-          <span class="location-pill mono">
+          <span class="location-meta mono">
             <MapPin :size="13" :stroke-width="1.5" aria-hidden="true" />
             <span>Sambas, Kalbar</span>
           </span>
         </div>
 
-        <h1 class="hero-title">
-          Hanan <span class="title-accent">Alghazali</span>
-        </h1>
+        <h1 class="hero-title">{{ profileData.name }}</h1>
 
-        <p class="hero-role-line mono" aria-live="polite">
-          <span class="role-prefix">&gt;_</span>
-          <span class="role-text">{{ typedRole }}</span>
-          <span class="role-caret" aria-hidden="true"></span>
-        </p>
+        <button
+          type="button"
+          class="role-typewriter mono"
+          :aria-label="'Fokus peran: ' + (profileData.roles[activeRoleIndex] || '') + '. Pilih untuk mengganti peran berikutnya.'"
+          title="Ganti peran berikutnya"
+          @click="advanceRole"
+        >
+          <span class="tw-prompt" aria-hidden="true">&gt;_</span>
+          <span class="tw-text">{{ displayedRole }}</span>
+          <span class="tw-cursor" aria-hidden="true"></span>
+        </button>
 
         <p class="hero-bio">{{ profileData.bio }}</p>
 
@@ -137,14 +189,6 @@ onUnmounted(() => {
           >
             Hubungi Saya
           </button>
-          <a
-            href="#terminal"
-            class="btn btn-outline hero-terminal-btn"
-            @click.prevent="emit('navigate', 'beranda', { scrollToId: 'terminal' })"
-          >
-            <Terminal :size="15" :stroke-width="1.5" aria-hidden="true" />
-            <span>Terminal</span>
-          </a>
         </div>
 
         <div class="profile-links" aria-label="Tautan profil dan aksi cepat">
@@ -187,72 +231,119 @@ onUnmounted(() => {
           </button>
           <button
             type="button"
+            class="quiet-link quiet-link-btn"
+            @click="handlePrintCv"
+          >
+            <Printer :size="14" :stroke-width="1.5" aria-hidden="true" />
+            <span>Cetak CV (PDF)</span>
+          </button>
+          <button
+            type="button"
             class="quiet-link quiet-link-btn desktop-only-link"
             @click="emit('open-palette')"
           >
             <Search :size="14" :stroke-width="1.5" aria-hidden="true" />
-            <span>Ctrl+K</span>
+            <kbd class="kbd">Ctrl K</kbd>
           </button>
         </div>
 
-        <div class="hero-metrics" aria-label="Ringkasan capaian">
-          <div class="metric-item">
-            <span class="metric-num mono">{{ countBadges }}</span>
-            <span class="metric-lbl">Cloud Badges</span>
-          </div>
-          <div class="metric-item">
-            <span class="metric-num mono">{{ countToeic }}</span>
-            <span class="metric-lbl">Skor TOEIC</span>
-          </div>
-          <div class="metric-item">
-            <span class="metric-num mono">{{ countCerts }}</span>
-            <span class="metric-lbl">Sertifikat</span>
-          </div>
-          <div class="metric-item metric-highlight">
-            <span class="metric-num mono">Juara 1</span>
-            <span class="metric-lbl">KMIPN VIII</span>
-          </div>
-        </div>
+        <nav class="facts-strip" aria-label="Ringkasan fakta terverifikasi">
+          <a
+            href="#/proyek"
+            class="fact-link"
+            @click.prevent="emit('navigate', 'proyek', { projectQuery: 'KMIPN' })"
+          >
+            <span class="fact-value mono">Juara 1</span>
+            <span class="fact-label">KMIPN VIII 2026</span>
+          </a>
+          <a
+            href="#/rekam-jejak?tab=sertifikasi"
+            class="fact-link"
+            @click.prevent="emit('navigate', 'rekam-jejak', { tab: 'sertifikasi' })"
+          >
+            <span class="fact-value mono">11</span>
+            <span class="fact-label">Google Cloud Badges</span>
+          </a>
+          <a
+            href="#/rekam-jejak?tab=sertifikasi"
+            class="fact-link"
+            @click.prevent="emit('navigate', 'rekam-jejak', { tab: 'sertifikasi' })"
+          >
+            <span class="fact-value mono">23</span>
+            <span class="fact-label">Sertifikat</span>
+          </a>
+          <a
+            href="#/rekam-jejak"
+            class="fact-link"
+            @click.prevent="emit('navigate', 'rekam-jejak', { tab: 'pengalaman' })"
+          >
+            <span class="fact-value mono">820</span>
+            <span class="fact-label">Skor TOEIC</span>
+          </a>
+        </nav>
       </div>
 
-      <aside class="hero-visual" aria-label="Potret dan sorotan prestasi">
-        <div class="portrait-stage">
-          <div class="portrait-ring" aria-hidden="true"></div>
+      <aside class="hero-visual" aria-label="Potret dan demo langsung Antigravity Pet">
+        <div class="hero-portrait-stage">
+          <div class="portrait-frame">
+            <img
+              :src="profileData.avatar"
+              :alt="'Foto profil ' + profileData.name"
+              class="portrait-img"
+              width="420"
+              height="440"
+            />
+          </div>
 
-          <InteractiveCard class="portrait-card" :max-tilt="6">
-            <div class="portrait-frame">
-              <img
-                :src="profileData.avatar"
-                :alt="'Foto profil ' + profileData.name"
-                class="portrait-img"
-                width="420"
-                height="440"
+          <div class="portrait-caption">
+            <p class="caption-name">{{ profileData.name }}</p>
+            <p class="caption-sub">Manajemen Informatika · Politeknik Negeri Sambas (Semester 3)</p>
+          </div>
+
+          <div class="pet-inline-strip" aria-label="Demo langsung Antigravity Pet">
+            <div class="pet-row">
+              <AntigravityPetCanvas
+                :character="character"
+                :style-mode="styleMode"
+                :accessory="accessory"
+                :mood="mood"
+                :jump-signal="jumpSignal"
+                :size="64"
+                @pet="petMe"
               />
-              <div class="portrait-vignette" aria-hidden="true"></div>
-              <span class="portrait-corner-tag mono">POLTESA · SEM 3</span>
-            </div>
-            <div class="portrait-caption">
-              <div>
-                <p class="caption-name">{{ profileData.name }}</p>
-                <p class="caption-sub">Manajemen Informatika · Politeknik Negeri Sambas</p>
+              <div class="pet-info">
+                <div class="pet-header-line">
+                  <span class="pet-title">Antigravity Pet</span>
+                  <span class="pet-badge mono">Live</span>
+                </div>
+                <p class="pet-bubble-inline" role="status" aria-live="polite">
+                  {{ bubble }}
+                </p>
               </div>
-              <span class="caption-dot" aria-hidden="true"></span>
             </div>
-          </InteractiveCard>
 
-          <div class="floating-badge float-top-right tone-amber">
-            <Trophy :size="15" :stroke-width="1.75" aria-hidden="true" />
-            <span>Juara 1 KMIPN VIII</span>
-          </div>
-
-          <div class="floating-badge float-mid-left tone-teal">
-            <Cloud :size="15" :stroke-width="1.75" aria-hidden="true" />
-            <span>11 Google Cloud Badges</span>
-          </div>
-
-          <div class="floating-badge float-bottom-right tone-emerald">
-            <Sparkles :size="15" :stroke-width="1.75" aria-hidden="true" />
-            <span>Antigravity Pet · Open Source</span>
+            <div class="pet-controls-bar">
+              <div class="pet-char-group" role="group" aria-label="Pilih karakter pet">
+                <button
+                  v-for="ch in PET_CHARACTERS"
+                  :key="ch.id"
+                  type="button"
+                  :class="['pet-ctrl-btn', { active: character === ch.id }]"
+                  :aria-pressed="character === ch.id"
+                  @click="setCharacter(ch.id)"
+                >
+                  {{ ch.short }}
+                </button>
+              </div>
+              <button
+                type="button"
+                class="pet-ctrl-btn pet-mode-btn mono"
+                :aria-pressed="styleMode === 'pixel'"
+                @click="toggleStyleMode"
+              >
+                {{ styleMode === 'pixel' ? '8-bit' : 'Vector' }}
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -263,21 +354,51 @@ onUnmounted(() => {
 <style scoped>
 .hero-section {
   position: relative;
-  padding: 56px 0 68px;
-  border-bottom: 1px solid var(--border-hairline);
   overflow: clip;
+  padding: 40px 0 48px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-grid-accent {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border-strong) 34%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border-strong) 34%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px;
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at 62% 38%, #000 18%, transparent 82%);
+  mask-image: radial-gradient(ellipse 78% 72% at 62% 38%, #000 18%, transparent 82%);
+}
+
+.hero-wash-accent {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 52% 48% at 74% 26%,
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent 72%
+  );
 }
 
 @media (min-width: 960px) {
   .hero-section {
-    padding: 84px 0 92px;
+    padding: 64px 0 72px;
   }
 }
 
 .hero-container {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 48px;
+  gap: 36px;
   align-items: center;
 }
 
@@ -288,131 +409,142 @@ onUnmounted(() => {
   }
 }
 
-.hero-badges-row {
+.hero-meta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+  font-size: 13px;
 }
 
-.status-pill,
-.location-pill {
+.status-meta {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  background-color: color-mix(in srgb, var(--bg-card) 82%, transparent);
-  border: 1px solid var(--border-hairline);
-  backdrop-filter: blur(8px);
-}
-
-.status-pill {
-  color: var(--text-primary);
-}
-
-.location-pill {
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .status-dot {
-  position: relative;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background-color: var(--success);
+  box-shadow: 0 0 0 3px var(--success-bg);
   flex-shrink: 0;
 }
 
-.status-dot::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  background-color: var(--success);
-  opacity: 0.45;
-  animation: status-pulse 2s ease-out infinite;
-}
-
-@keyframes status-pulse {
-  0% { transform: scale(0.7); opacity: 0.55; }
-  100% { transform: scale(2); opacity: 0; }
+.location-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: clamp(40px, 6vw, 60px);
-  font-weight: 700;
+  font-size: clamp(38px, 5.5vw, 56px);
+  font-weight: 600;
   line-height: 1.04;
   letter-spacing: -0.03em;
   color: var(--text-primary);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
-.title-accent {
-  background: linear-gradient(120deg, var(--accent) 0%, var(--accent-cyan) 55%, var(--accent-amber) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.hero-role-line {
-  display: flex;
+.role-typewriter {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--accent-subtle-text);
+  gap: 0.48em;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 2px 0;
   margin-bottom: 18px;
+  background: transparent;
+  border: none;
+  font-size: clamp(16px, 2.2vw, 21px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-align: left;
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
-.role-prefix {
+.role-typewriter:active {
+  opacity: 0.78;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .role-typewriter:hover .tw-text {
+    color: var(--accent-hover);
+  }
+}
+
+.tw-prompt {
   color: var(--accent-amber);
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
-.role-caret {
+.tw-text {
+  color: var(--accent-subtle-text);
+  min-height: 1.3em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.tw-cursor {
   display: inline-block;
-  width: 8px;
-  height: 18px;
+  width: 0.56em;
+  height: 1.05em;
   background-color: var(--accent);
-  animation: caret-blink 1s steps(1) infinite;
+  flex-shrink: 0;
+  animation: tw-blink 1.05s steps(1, end) infinite;
 }
 
-@keyframes caret-blink {
-  0%, 50% { opacity: 1; }
-  51%, 100% { opacity: 0; }
+@keyframes tw-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-cursor {
+    animation: none;
+    opacity: 0.85;
+  }
 }
 
 .hero-bio {
   font-size: 15px;
-  line-height: 1.68;
+  line-height: 1.65;
   color: var(--text-secondary);
-  max-width: 560px;
-  margin-bottom: 28px;
+  max-width: 58ch;
+  padding-left: 14px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  margin-bottom: 24px;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 
 .profile-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   margin-bottom: 28px;
 }
 
 .quiet-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-size: 13px;
   color: var(--text-muted);
   min-height: 32px;
@@ -425,13 +557,11 @@ onUnmounted(() => {
   }
 }
 
-.hero-terminal-btn,
 .hero-copy-email-link {
   display: none;
 }
 
 @media (min-width: 640px) {
-  .hero-terminal-btn,
   .hero-copy-email-link {
     display: inline-flex;
   }
@@ -454,63 +584,67 @@ onUnmounted(() => {
   font-family: inherit;
 }
 
-.hero-metrics {
+.facts-strip {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  row-gap: 14px;
-  max-width: 540px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
   padding: 16px 0;
   border-top: 1px solid var(--border-hairline);
   border-bottom: 1px solid var(--border-hairline);
+  max-width: 560px;
 }
 
 @media (min-width: 540px) {
-  .hero-metrics {
-    grid-template-columns: repeat(4, 1fr);
-    row-gap: 0;
+  .facts-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
   }
 }
 
-.metric-item {
-  padding: 2px 16px 2px 0;
+.fact-link {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+  color: inherit;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 @media (min-width: 540px) {
-  .metric-item {
-    padding: 2px 16px;
+  .fact-link {
+    padding: 0 14px;
     border-right: 1px solid var(--border-hairline);
   }
 
-  .metric-item:first-child {
+  .fact-link:first-child {
     padding-left: 0;
   }
 
-  .metric-item:last-child {
+  .fact-link:last-child {
     border-right: none;
     padding-right: 0;
   }
 }
 
-.metric-num {
-  font-size: 20px;
+.fact-value {
+  font-size: 18px;
   font-weight: 500;
   color: var(--text-primary);
   line-height: 1.2;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
-.metric-highlight .metric-num {
-  color: var(--accent-amber);
-}
-
-.metric-lbl {
-  font-size: 11px;
+.fact-label {
+  font-size: 12px;
   color: var(--text-muted);
 }
 
-/* Portrait Showcase */
+@media (hover: hover) and (pointer: fine) {
+  .fact-link:hover .fact-value {
+    color: var(--accent-subtle-text);
+  }
+}
+
+/* Open Portrait Frame & Inline Live Pet Strip */
 .hero-visual {
   display: flex;
   justify-content: center;
@@ -522,96 +656,67 @@ onUnmounted(() => {
   }
 }
 
-.portrait-stage {
+.hero-portrait-stage {
   position: relative;
   width: 100%;
-  max-width: 390px;
-  padding: 14px;
+  max-width: 392px;
+  display: flex;
+  flex-direction: column;
 }
 
-.portrait-ring {
-  position: absolute;
-  inset: -6px;
-  border-radius: 26px;
-  background: conic-gradient(
-    from 160deg,
-    var(--accent),
-    var(--accent-cyan),
-    transparent 35%,
-    var(--accent-amber),
-    transparent 75%,
-    var(--accent-emerald),
-    var(--accent)
-  );
-  opacity: 0.45;
-  filter: blur(18px);
-  animation: ring-breathe 8s ease-in-out infinite alternate;
-  pointer-events: none;
-}
+@media (min-width: 540px) {
+  .hero-portrait-stage::before,
+  .hero-portrait-stage::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong));
+    border-style: solid;
+    pointer-events: none;
+    z-index: 2;
+  }
 
-@keyframes ring-breathe {
-  0% { opacity: 0.35; transform: scale(0.98); }
-  100% { opacity: 0.58; transform: scale(1.02); }
-}
+  .hero-portrait-stage::before {
+    top: -7px;
+    left: -7px;
+    border-width: 1.5px 0 0 1.5px;
+  }
 
-.portrait-card {
-  position: relative;
-  z-index: 1;
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  box-shadow: var(--shadow-float), var(--surface-highlight);
+  .hero-portrait-stage::after {
+    right: -7px;
+    top: -7px;
+    border-width: 1.5px 1.5px 0 0;
+  }
 }
 
 .portrait-frame {
-  position: relative;
   aspect-ratio: 4 / 4.2;
   overflow: hidden;
   background-color: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
 }
 
 .portrait-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: center 18%;
   display: block;
 }
 
-.portrait-vignette {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 58%, rgba(7, 10, 18, 0.72) 100%);
-  pointer-events: none;
-}
-
-.portrait-corner-tag {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 5px 10px;
-  font-size: 11px;
-  color: #f1f5f9;
-  background-color: rgba(7, 10, 18, 0.68);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  backdrop-filter: blur(8px);
-}
-
 .portrait-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .caption-name {
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
+  margin-bottom: 2px;
 }
 
 .caption-sub {
@@ -619,86 +724,103 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 
-.caption-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: var(--accent-emerald);
-  box-shadow: 0 0 12px var(--glow-emerald);
-  flex-shrink: 0;
+.pet-inline-strip {
+  padding: 14px 2px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-/* Floating Achievement Badges */
-.floating-badge {
-  position: relative;
-  z-index: 3;
-  display: inline-flex;
+.pet-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pet-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pet-header-line {
+  display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 10px;
-  margin-right: 8px;
-  padding: 8px 12px;
+}
+
+.pet-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.pet-badge {
+  font-size: 11px;
+  color: var(--accent-subtle-text);
+  background-color: var(--accent-subtle);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+}
+
+.pet-bubble-inline {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.pet-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pet-char-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pet-ctrl-btn {
+  font-family: inherit;
   font-size: 12px;
   font-weight: 500;
-  border-radius: 999px;
-  background-color: color-mix(in srgb, var(--bg-surface) 92%, transparent);
-  border: 1px solid var(--border-strong);
-  backdrop-filter: blur(10px);
-  box-shadow: var(--shadow-float);
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-raised);
+  color: var(--text-secondary);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
-.tone-amber {
-  color: var(--accent-amber);
-  border-color: color-mix(in srgb, var(--accent-amber) 38%, transparent);
+.pet-ctrl-btn:active {
+  transform: scale(0.96);
 }
 
-.tone-teal {
+@media (hover: hover) and (pointer: fine) {
+  .pet-ctrl-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+}
+
+.pet-ctrl-btn.active,
+.pet-mode-btn[aria-pressed="true"] {
+  background-color: var(--accent-subtle);
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
   color: var(--accent-subtle-text);
-  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
 }
 
-.tone-emerald {
-  color: var(--accent-emerald);
-  border-color: color-mix(in srgb, var(--accent-emerald) 38%, transparent);
-}
-
-@media (min-width: 960px) {
-  .floating-badge {
-    position: absolute;
-    margin: 0;
-    animation: float-badge 5.5s ease-in-out infinite alternate;
-  }
-
-  .float-top-right {
-    top: -12px;
-    right: -18px;
-    animation-delay: 0s;
-  }
-
-  .float-mid-left {
-    top: 46%;
-    left: -34px;
-    animation-delay: -1.8s;
-  }
-
-  .float-bottom-right {
-    bottom: 66px;
-    right: -22px;
-    animation-delay: -3.2s;
-  }
-}
-
-@keyframes float-badge {
-  0% { transform: translateY(0px); }
-  100% { transform: translateY(-9px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .status-dot::after,
-  .role-caret,
-  .portrait-ring,
-  .floating-badge {
-    animation: none;
-  }
+.pet-mode-btn {
+  flex-shrink: 0;
+  font-size: 11px;
 }
 </style>

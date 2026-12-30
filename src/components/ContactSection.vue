@@ -559,9 +559,8 @@ onUnmounted(() => {
 }
 
 .channel-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0;
   color: var(--text-muted);
 }
 

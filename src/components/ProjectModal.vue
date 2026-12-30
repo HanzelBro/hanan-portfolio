@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { X, Check, Code2, ArrowUpRight } from 'lucide-vue-next'
+import { X, Check, Code2, ArrowUpRight, FlaskConical } from 'lucide-vue-next'
 
 const props = defineProps({
   project: {
@@ -9,7 +9,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'open-lab'])
 
 const dialogRef = ref(null)
 const displayedProject = ref(null)
@@ -128,7 +128,12 @@ onUnmounted(() => {
     <template v-if="displayedProject">
       <div class="modal-header">
         <div class="modal-header-info">
-          <span class="badge badge-accent">{{ displayedProject.categoryLabel }}</span>
+          <div class="modal-badges">
+            <span class="badge badge-accent">{{ displayedProject.categoryLabel }}</span>
+            <span v-if="displayedProject.status" class="badge badge-status mono">
+              {{ displayedProject.status }}
+            </span>
+          </div>
           <h1 :id="'modal-title-' + displayedProject.id" class="modal-title">
             {{ displayedProject.title }}
           </h1>
@@ -182,6 +187,24 @@ onUnmounted(() => {
       </div>
 
       <div class="modal-footer">
+        <button
+          v-if="displayedProject.id === 2"
+          type="button"
+          class="btn btn-outline btn-sm"
+          @click="emit('open-lab', 'spirutwin')"
+        >
+          <FlaskConical :size="15" :stroke-width="1.6" aria-hidden="true" />
+          <span>Coba Simulasi</span>
+        </button>
+        <button
+          v-else-if="displayedProject.id === 3"
+          type="button"
+          class="btn btn-outline btn-sm"
+          @click="emit('open-lab', 'saferail')"
+        >
+          <FlaskConical :size="15" :stroke-width="1.6" aria-hidden="true" />
+          <span>Coba Simulasi</span>
+        </button>
         <a
           v-if="displayedProject.githubUrl"
           :href="displayedProject.githubUrl"
@@ -209,7 +232,7 @@ onUnmounted(() => {
           :href="displayedProject.referenceUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="btn btn-primary btn-sm"
+          :class="['btn', displayedProject.demoUrl ? 'btn-secondary' : 'btn-primary', 'btn-sm']"
           :aria-label="(displayedProject.referenceLabel || 'Lihat referensi ' + displayedProject.title) + ' (buka di tab baru)'"
         >
           <span>{{ displayedProject.referenceLabel || 'Lihat Referensi' }}</span>
@@ -237,6 +260,18 @@ onUnmounted(() => {
   gap: 8px;
 }
 
+.modal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-status {
+  background-color: var(--success-bg);
+  color: var(--success);
+}
+
 .modal-title {
   font-size: 20px;
   font-weight: 500;
@@ -254,7 +289,7 @@ onUnmounted(() => {
   display: none;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) and (pointer: fine) {
   .modal-kbd {
     display: inline-flex;
   }
@@ -275,9 +310,11 @@ onUnmounted(() => {
     color var(--dur-fast) var(--ease-out);
 }
 
-.modal-close-btn:hover {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .modal-close-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
 }
 
 .modal-body {

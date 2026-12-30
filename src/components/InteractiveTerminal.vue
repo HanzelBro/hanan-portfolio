@@ -7,8 +7,25 @@ import {
   skillsData,
   certificationsData
 } from '../data/portfolioData.js'
+import { usePet } from '../composables/usePet.js'
+import { useSound } from '../composables/useSound.js'
 
-const emit = defineEmits(['toggle-theme', 'navigate', 'open-contact'])
+const emit = defineEmits(['toggle-theme', 'navigate', 'open-contact', 'open-lab'])
+
+const {
+  character,
+  styleMode,
+  accessory,
+  dockMinimized,
+  petMe,
+  setCharacter,
+  setAccessory,
+  setStyleMode,
+  setDockMinimized,
+  toggleDockMinimized
+} = usePet()
+
+const { soundEnabled, setSoundEnabled, toggleSound } = useSound()
 
 const inputRef = ref(null)
 const outputRef = ref(null)
@@ -17,7 +34,7 @@ const history = ref([])
 const historyIndex = ref(-1)
 const entries = ref([])
 
-const quickCommands = ['help', 'whoami', 'awards', 'projects', 'skills', 'certs', 'theme']
+const quickCommands = ['help', 'whoami', 'awards', 'saferail', 'spirutwin', 'pet', 'theme']
 
 let entrySeq = 0
 const pushEntry = (cmd, lines, tone = 'default') => {
@@ -52,13 +69,85 @@ const runCommand = async (raw) => {
       '  whoami       - ringkasan profil Hanan Alghazali',
       '  awards       - prestasi nasional & internasional',
       '  projects     - daftar proyek & kolaborasi aktif',
+      '  saferail     - buka simulasi SafeRail IoT & AI',
+      '  spirutwin    - buka simulasi Digital Twin Spirulina (KMIPN VIII)',
       '  skills       - stack teknis per kategori',
       '  certs        - ringkasan 23 sertifikat & badges',
       '  contact      - email, LinkedIn, GitHub & Credly',
+      '  cv           - cetak atau simpan CV ATS (PDF)',
+      '  sound [opsi] - efek suara mekanis opt-in (on|off)',
       '  go <laman>   - buka laman (beranda, proyek, jejak, sertifikasi, keahlian, kontak)',
+      '  pet [opsi]   - atur Pet (astro|cat|slime|shiba|pixel|vector|crown|glasses|hat|none|toggle)',
       '  theme        - ganti tema gelap / terang',
       '  clear        - bersihkan layar terminal'
     ])
+  } else if (cmd === 'saferail') {
+    pushEntry(input, [
+      'SafeRail v1.0 (WFK ICT Volunteer Program 2026)',
+      'Arsitektur : HC-SR04 + IR Sensor + Servo D9 + AI Vision',
+      'Membuka simulasi SafeRail IoT...'
+    ], 'accent')
+    emit('open-lab', 'saferail')
+  } else if (cmd === 'spirutwin') {
+    pushEntry(input, [
+      'SpiruTwin (Juara 1 KMIPN VIII 2026 - Tim Tech Crusaders)',
+      'Stack : Laravel 10 + MySQL + Bot Telegram Webhook + Digital Twin',
+      'Membuka simulasi SpiruTwin...'
+    ], 'accent')
+    emit('open-lab', 'spirutwin')
+  } else if (cmd === 'sound' || cmd.startsWith('sound ')) {
+    const arg = cmd.split(/\s+/)[1] || ''
+    if (!arg) {
+      toggleSound()
+      pushEntry(input, [`Efek suara mekanis ${soundEnabled.value ? 'aktif (Web Audio API).' : 'dinonaktifkan (mute).'}`], 'accent')
+    } else if (arg === 'on') {
+      setSoundEnabled(true)
+      pushEntry(input, ['Efek suara mekanis aktif (Web Audio API).'], 'accent')
+    } else if (arg === 'off') {
+      setSoundEnabled(false)
+      pushEntry(input, ['Efek suara dinonaktifkan (mute).'])
+    } else {
+      pushEntry(input, [`Opsi "${arg}" tidak dikenal. Gunakan: sound on | sound off.`], 'error')
+    }
+  } else if (cmd === 'cv' || cmd === 'print') {
+    pushEntry(input, ['Membuka dialog cetak CV ATS (PDF)...'], 'accent')
+    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+      window.print()
+    }
+  } else if (cmd === 'pet' || cmd.startsWith('pet ')) {
+    const arg = cmd.split(/\s+/)[1] || ''
+    if (!arg) {
+      petMe()
+      pushEntry(input, [
+        `Antigravity Pet aktif: ${character.value} (${styleMode.value === 'pixel' ? '8-bit' : 'Vector'}, aks: ${accessory.value})`,
+        'Opsi: astro|cat|slime|shiba|pixel|vector|crown|glasses|hat|none|toggle'
+      ], 'accent')
+    } else if (['astro', 'cat', 'slime', 'shiba'].includes(arg)) {
+      setCharacter(arg)
+      pushEntry(input, [`Karakter Antigravity Pet diganti ke ${arg}.`], 'accent')
+    } else if (['crown', 'glasses', 'hat', 'none', 'polos'].includes(arg)) {
+      setAccessory(arg)
+      const label = arg === 'polos' ? 'none' : arg
+      pushEntry(input, [`Aksesori Antigravity Pet diset ke ${label}.`], 'accent')
+    } else if (arg === 'pixel' || arg === '8bit' || arg === 'vector') {
+      setStyleMode(arg)
+      pushEntry(input, [`Gaya render diganti ke ${arg === 'vector' ? 'Smooth Vector' : '8-bit Pixel Art'}.`], 'accent')
+    } else if (arg === 'hide') {
+      setDockMinimized(true)
+      pushEntry(input, ['Dock Antigravity Pet disembunyikan.'])
+    } else if (arg === 'show') {
+      setDockMinimized(false)
+      pushEntry(input, ['Dock Antigravity Pet ditampilkan.'], 'accent')
+    } else if (arg === 'toggle') {
+      toggleDockMinimized()
+      pushEntry(input, [`Dock Antigravity Pet ${dockMinimized.value ? 'disembunyikan' : 'ditampilkan'}.`], 'accent')
+    } else {
+      pushEntry(
+        input,
+        [`Opsi "${arg}" tidak dikenal. Gunakan: astro, cat, slime, shiba, pixel, vector, crown, glasses, hat, none, hide, show, toggle.`],
+        'error'
+      )
+    }
   } else if (cmd.startsWith('go ') || cmd.startsWith('open ')) {
     const dest = cmd.split(/\s+/)[1] || ''
     if (dest === 'kontak') {
@@ -162,7 +251,7 @@ onMounted(() => {
     `Juara 1 KMIPN VIII 2026 · 11 Google Cloud Badges · 23 Sertifikat`
   ], 'accent')
   pushEntry('status', [
-    'Sistem siap. Klik chip perintah di bawah atau ketik "help" lalu tekan Enter.'
+    'Sistem siap. Pilih chip perintah di bawah atau ketik "help" lalu jalankan.'
   ])
 })
 </script>
@@ -171,10 +260,9 @@ onMounted(() => {
   <section id="terminal" class="section terminal-section">
     <div class="container">
       <div class="section-header" data-reveal>
-        <span class="section-index">02</span>
         <h2 class="section-title">Terminal Interaktif</h2>
         <p class="section-subtitle">
-          Jelajahi profil, prestasi, proyek, dan tema situs langsung dari prompt mini ini
+          Jelajahi profil, prestasi, proyek, tema, dan Antigravity Pet langsung dari prompt mini ini
         </p>
       </div>
 
@@ -253,9 +341,8 @@ onMounted(() => {
 .terminal-window {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
-  background-color: color-mix(in srgb, var(--bg-surface) 90%, transparent);
-  backdrop-filter: blur(14px);
-  box-shadow: var(--shadow-float), var(--surface-highlight);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
   cursor: text;
 }
@@ -284,7 +371,7 @@ onMounted(() => {
 
 .dot-red { background-color: #ef4444; }
 .dot-amber { background-color: var(--accent-amber); }
-.dot-green { background-color: var(--accent-emerald); }
+.dot-green { background-color: var(--success); }
 
 .window-title {
   display: inline-flex;
@@ -300,7 +387,7 @@ onMounted(() => {
   color: var(--text-muted);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) and (pointer: fine) {
   .window-hint {
     display: inline;
   }
@@ -363,7 +450,7 @@ onMounted(() => {
 }
 
 .tone-emerald .term-line {
-  color: var(--accent-emerald);
+  color: var(--success);
 }
 
 .tone-error .term-line {

@@ -11,13 +11,20 @@ import {
   ArrowUpRight,
   Compass,
   FolderGit2,
-  Award
+  Award,
+  Bot,
+  Volume2,
+  VolumeX,
+  Printer,
+  FlaskConical
 } from 'lucide-vue-next'
 import {
   profileData,
   projectsData,
   certificationsData
 } from '../data/portfolioData.js'
+import { usePet } from '../composables/usePet.js'
+import { useSound } from '../composables/useSound.js'
 
 const props = defineProps({
   isOpen: {
@@ -30,7 +37,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['close', 'open', 'toggle-theme', 'open-project', 'navigate', 'open-contact'])
+const emit = defineEmits(['close', 'open', 'toggle-theme', 'open-project', 'navigate', 'open-contact', 'open-lab'])
 
 const dialogRef = ref(null)
 const inputRef = ref(null)
@@ -38,6 +45,8 @@ const query = ref('')
 const activeIndex = ref(0)
 
 const { copy } = useClipboard({ source: () => profileData.email })
+const { cycleCharacter, cycleAccessory, toggleStyleMode, styleMode } = usePet()
+const { soundEnabled, toggleSound } = useSound()
 
 const allItems = computed(() => {
   const actions = [
@@ -64,6 +73,62 @@ const allItems = computed(() => {
       hint: 'Clipboard',
       icon: Mail,
       run: () => copy()
+    },
+    {
+      id: 'act-cv',
+      group: 'Aksi Cepat',
+      label: 'Cetak / Simpan CV (PDF ATS)',
+      hint: 'Print',
+      icon: Printer,
+      run: () => window.print()
+    },
+    {
+      id: 'act-sound',
+      group: 'Aksi Cepat',
+      label: soundEnabled.value ? 'Bisukan Efek Suara UI' : 'Aktifkan Efek Suara UI',
+      hint: 'Audio',
+      icon: soundEnabled.value ? VolumeX : Volume2,
+      run: () => toggleSound()
+    },
+    {
+      id: 'act-saferail',
+      group: 'Aksi Cepat',
+      label: 'Buka SafeRail IoT Simulator',
+      hint: 'Simulasi',
+      icon: FlaskConical,
+      run: () => emit('open-lab', 'saferail')
+    },
+    {
+      id: 'act-spirutwin',
+      group: 'Aksi Cepat',
+      label: 'Buka Simulasi SpiruTwin',
+      hint: 'Simulasi',
+      icon: FlaskConical,
+      run: () => emit('open-lab', 'spirutwin')
+    },
+    {
+      id: 'act-pet-char',
+      group: 'Aksi Cepat',
+      label: 'Ganti Karakter Antigravity Pet',
+      hint: 'Live Pet',
+      icon: Bot,
+      run: () => cycleCharacter()
+    },
+    {
+      id: 'act-pet-acc',
+      group: 'Aksi Cepat',
+      label: 'Ganti Aksesori Antigravity Pet',
+      hint: 'Aksesori',
+      icon: Bot,
+      run: () => cycleAccessory()
+    },
+    {
+      id: 'act-pet-mode',
+      group: 'Aksi Cepat',
+      label: styleMode.value === 'pixel' ? 'Ubah Pet ke Mode Vector' : 'Ubah Pet ke Mode 8-bit',
+      hint: 'Render',
+      icon: Bot,
+      run: () => toggleStyleMode()
     },
     {
       id: 'act-terminal',
@@ -357,9 +422,11 @@ onUnmounted(() => {
   color: var(--text-secondary);
 }
 
-.palette-close:hover {
-  color: var(--text-primary);
-  border-color: var(--border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .palette-close:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
 }
 
 .palette-list {
@@ -371,11 +438,10 @@ onUnmounted(() => {
 }
 
 .palette-group-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   padding: 6px 10px 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
 }
 
 .palette-item {
@@ -433,7 +499,7 @@ onUnmounted(() => {
 }
 
 .palette-footer {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 16px;
   padding: 10px 16px;
@@ -441,6 +507,12 @@ onUnmounted(() => {
   background-color: var(--bg-body);
   font-size: 11px;
   color: var(--text-muted);
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  .palette-footer {
+    display: flex;
+  }
 }
 
 .palette-footer span {

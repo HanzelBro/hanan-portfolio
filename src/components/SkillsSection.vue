@@ -29,7 +29,6 @@ const toggleSkill = (name) => {
   <section id="keahlian" :class="['section', 'skills-section', { 'is-embedded': props.embedded }]">
     <div class="container">
       <div class="section-header" data-reveal>
-        <span v-if="!props.embedded" class="section-index">02</span>
         <h2 :class="['section-title', { 'embedded-title': props.embedded }]">Keahlian & Minat Teknis</h2>
         <p class="section-subtitle">
           Teknologi, platform cloud, dan bidang rekayasa yang saya pelajari serta terapkan
@@ -242,7 +241,6 @@ const toggleSkill = (name) => {
 
 .skill-dot.highlight {
   background-color: var(--accent);
-  box-shadow: 0 0 10px var(--glow-accent);
 }
 
 .skill-name {
