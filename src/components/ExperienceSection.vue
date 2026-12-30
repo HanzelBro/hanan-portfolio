@@ -1,33 +1,52 @@
 <script setup>
 import { ChevronDown, ArrowUpRight } from 'lucide-vue-next'
 import { experiencesData } from '../data/portfolioData.js'
+
+const props = defineProps({
+  embedded: {
+    type: Boolean,
+    default: false
+  }
+})
+
+const getNodeTone = (type) => {
+  if (type === 'Prestasi') return 'node-amber'
+  if (type === 'Volunteering') return 'node-emerald'
+  return 'node-teal'
+}
 </script>
 
 <template>
-  <section id="pengalaman" class="section experience-section">
+  <section id="pengalaman" :class="['section', 'experience-section', { 'is-embedded': props.embedded }]">
     <div class="container">
       <div class="section-header" data-reveal>
-        <span class="section-index">01</span>
-        <h2 class="section-title">Pengalaman, Organisasi & Prestasi</h2>
+        <span v-if="!props.embedded" class="section-index">01</span>
+        <component :is="props.embedded ? 'h2' : 'h1'" :class="['section-title', { 'embedded-title': props.embedded }]">
+          Pengalaman, Organisasi & Prestasi
+        </component>
         <p class="section-subtitle">
           Rekam jejak kegiatan sukarelawan internasional, organisasi kampus, dan kompetisi bidang TIK
         </p>
       </div>
 
-      <div class="timeline-container" data-reveal>
+      <div class="timeline-list" data-reveal>
         <article
           v-for="exp in experiencesData"
           :key="exp.id"
-          class="timeline-card"
+          class="timeline-entry"
         >
           <div class="timeline-meta">
             <span class="timeline-period mono">{{ exp.period }}</span>
-            <span class="badge">{{ exp.type }}</span>
+            <span class="timeline-type mono">{{ exp.type }}</span>
+          </div>
+
+          <div class="timeline-rail-cell" aria-hidden="true">
+            <span :class="['timeline-node', getNodeTone(exp.type)]"></span>
           </div>
 
           <div class="timeline-content">
             <div class="timeline-heading">
-              <h3 class="timeline-role">{{ exp.role }}</h3>
+              <h2 class="timeline-role">{{ exp.role }}</h2>
               <p class="timeline-company-row">
                 <span class="timeline-company">{{ exp.company }}</span>
                 <span class="meta-sep" aria-hidden="true">·</span>
@@ -45,12 +64,12 @@ import { experiencesData } from '../data/portfolioData.js'
               class="reference-link"
             >
               <span>{{ exp.referenceLabel || 'Lihat referensi' }}</span>
-              <ArrowUpRight :size="14" :stroke-width="1.5" aria-hidden="true" />
+              <ArrowUpRight class="ref-icon" :size="14" :stroke-width="1.5" aria-hidden="true" />
             </a>
 
             <details class="exp-details" :open="exp.id === 1">
               <summary class="exp-summary">
-                <ChevronDown class="summary-chevron" :size="16" :stroke-width="1.5" aria-hidden="true" />
+                <ChevronDown class="summary-chevron" :size="15" :stroke-width="1.5" aria-hidden="true" />
                 <span>Rincian kegiatan & capaian</span>
               </summary>
               <div class="exp-details-body">
@@ -77,36 +96,72 @@ import { experiencesData } from '../data/portfolioData.js'
 
 <style scoped>
 .experience-section {
-  background-color: var(--bg-section-tint);
+  background-color: transparent;
 }
 
-.timeline-container {
+.experience-section.is-embedded {
+  padding: 24px 0 36px;
+}
+
+.experience-section.is-embedded .section-header {
+  margin-bottom: 24px;
+}
+
+.embedded-title {
+  font-size: 24px;
+}
+
+.timeline-list {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
 }
 
-.timeline-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  padding: 24px;
-  box-shadow: var(--shadow-sm), var(--surface-highlight);
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-  transition: border-color var(--dur-fast) var(--ease-out);
+.timeline-list::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 6px;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent-cyan) 45%, var(--border-strong)) 55%,
+    var(--border-hairline) 100%
+  );
+  border-radius: 999px;
 }
 
 @media (min-width: 768px) {
-  .timeline-card {
-    grid-template-columns: 200px 1fr;
-    gap: 32px;
+  .timeline-list::before {
+    left: 204px;
   }
 }
 
-.timeline-card:hover {
-  border-color: var(--border-strong);
+.timeline-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding-left: 28px;
+  padding-bottom: 28px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.timeline-entry:last-child {
+  padding-bottom: 4px;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+@media (min-width: 768px) {
+  .timeline-entry {
+    grid-template-columns: 180px 48px minmax(0, 1fr);
+    gap: 0;
+    padding-left: 0;
+  }
 }
 
 .timeline-meta {
@@ -114,16 +169,17 @@ import { experiencesData } from '../data/portfolioData.js'
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 @media (min-width: 768px) {
   .timeline-meta {
     flex-direction: column;
-    align-items: flex-start;
-    border-right: 1px solid var(--border-hairline);
-    padding-right: 20px;
-    gap: 12px;
+    align-items: flex-end;
+    text-align: right;
+    padding-top: 2px;
+    padding-right: 4px;
+    gap: 6px;
   }
 }
 
@@ -133,10 +189,58 @@ import { experiencesData } from '../data/portfolioData.js'
   color: var(--text-primary);
 }
 
+.timeline-type {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.timeline-rail-cell {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  display: flex;
+  justify-content: center;
+}
+
+@media (min-width: 768px) {
+  .timeline-rail-cell {
+    position: relative;
+    left: auto;
+    top: 6px;
+  }
+}
+
+.timeline-node {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-body);
+  position: relative;
+  z-index: 1;
+}
+
+.node-teal {
+  background-color: var(--accent);
+  box-shadow: 0 0 14px var(--glow-accent);
+}
+
+.node-amber {
+  background-color: var(--accent-amber);
+  box-shadow: 0 0 14px var(--glow-amber);
+}
+
+.node-emerald {
+  background-color: var(--accent-emerald);
+  box-shadow: 0 0 14px var(--glow-emerald);
+}
+
 .timeline-content {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .timeline-heading {
@@ -146,9 +250,11 @@ import { experiencesData } from '../data/portfolioData.js'
 }
 
 .timeline-role {
-  font-size: 18px;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
   color: var(--text-primary);
+  line-height: 1.25;
 }
 
 .timeline-company-row {
@@ -161,7 +267,7 @@ import { experiencesData } from '../data/portfolioData.js'
 }
 
 .timeline-company {
-  color: var(--text-secondary);
+  color: var(--accent-subtle-text);
 }
 
 .meta-sep {
@@ -171,7 +277,8 @@ import { experiencesData } from '../data/portfolioData.js'
 .timeline-description {
   font-size: 14px;
   color: var(--text-secondary);
-  line-height: 1.6;
+  line-height: 1.65;
+  max-width: 72ch;
 }
 
 .reference-link {
@@ -184,24 +291,33 @@ import { experiencesData } from '../data/portfolioData.js'
   width: fit-content;
 }
 
-.reference-link:hover {
-  color: var(--accent-hover);
+.ref-icon {
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
-/* Native <details> Accordion */
+@media (hover: hover) and (pointer: fine) {
+  .reference-link:hover {
+    color: var(--accent-hover);
+  }
+
+  .reference-link:hover .ref-icon {
+    transform: translate(2px, -2px);
+  }
+}
+
+/* Open Inline <details> Accordion */
 .exp-details {
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-md);
-  background-color: var(--bg-body);
+  border: none;
+  background: transparent;
 }
 
 .exp-summary {
   list-style: none;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 0;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-primary);
@@ -213,8 +329,10 @@ import { experiencesData } from '../data/portfolioData.js'
   display: none;
 }
 
-.exp-summary:hover {
-  color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .exp-summary:hover {
+    color: var(--accent-subtle-text);
+  }
 }
 
 .summary-chevron {
@@ -229,8 +347,9 @@ import { experiencesData } from '../data/portfolioData.js'
 }
 
 .exp-details-body {
-  padding: 12px 16px 16px;
-  border-top: 1px solid var(--border-hairline);
+  padding: 8px 0 6px 16px;
+  margin-left: 6px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .achievements-list {
@@ -247,6 +366,7 @@ import { experiencesData } from '../data/portfolioData.js'
   font-size: 14px;
   color: var(--text-secondary);
   line-height: 1.55;
+  max-width: 70ch;
 }
 
 .bullet-dot {
@@ -261,16 +381,26 @@ import { experiencesData } from '../data/portfolioData.js'
 .timeline-tech-stack {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 4px;
+  gap: 6px 12px;
+  padding-top: 2px;
 }
 
 .tech-tag {
+  font-family: var(--font-mono);
   font-size: 12px;
-  padding: 4px 8px;
-  background-color: var(--bg-raised);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
+  color: var(--text-muted);
+}
+
+.tech-tag::before {
+  content: "#";
+  color: var(--accent);
+  opacity: 0.7;
+  margin-right: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reference-link:hover .ref-icon {
+    transform: none;
+  }
 }
 </style>

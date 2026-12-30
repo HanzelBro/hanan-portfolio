@@ -30,7 +30,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['close', 'open', 'toggle-theme', 'open-project'])
+const emit = defineEmits(['close', 'open', 'toggle-theme', 'open-project', 'navigate', 'open-contact'])
 
 const dialogRef = ref(null)
 const inputRef = ref(null)
@@ -50,6 +50,14 @@ const allItems = computed(() => {
       run: () => emit('toggle-theme')
     },
     {
+      id: 'act-contact',
+      group: 'Aksi Cepat',
+      label: 'Hubungi & Kirim Pesan',
+      hint: 'Dialog',
+      icon: Mail,
+      run: () => emit('open-contact')
+    },
+    {
       id: 'act-email',
       group: 'Aksi Cepat',
       label: `Salin Email (${profileData.email})`,
@@ -61,11 +69,9 @@ const allItems = computed(() => {
       id: 'act-terminal',
       group: 'Aksi Cepat',
       label: 'Lompat ke Terminal Interaktif',
-      hint: '#terminal',
+      hint: 'Beranda',
       icon: Terminal,
-      run: () => {
-        document.getElementById('terminal')?.scrollIntoView({ behavior: 'smooth' })
-      }
+      run: () => emit('navigate', 'beranda', { scrollToId: 'terminal' })
     },
     {
       id: 'act-linkedin',
@@ -94,22 +100,18 @@ const allItems = computed(() => {
   ]
 
   const sections = [
-    { id: 'sec-tentang', label: 'Tentang', target: 'tentang' },
-    { id: 'sec-terminal', label: 'Terminal Interaktif', target: 'terminal' },
-    { id: 'sec-pengalaman', label: 'Pengalaman & Prestasi', target: 'pengalaman' },
-    { id: 'sec-proyek', label: 'Proyek & Karya Pilihan', target: 'proyek' },
-    { id: 'sec-pendidikan', label: 'Pendidikan & Sertifikasi', target: 'pendidikan' },
-    { id: 'sec-keahlian', label: 'Keahlian & Minat Teknis', target: 'keahlian' },
-    { id: 'sec-kontak', label: 'Kontak', target: 'kontak' }
+    { id: 'sec-beranda', label: 'Beranda', target: 'beranda', tab: null, hint: '#/' },
+    { id: 'sec-proyek', label: 'Proyek & Karya Pilihan', target: 'proyek', tab: null, hint: '#/proyek' },
+    { id: 'sec-pengalaman', label: 'Rekam Jejak: Pengalaman & Pendidikan', target: 'rekam-jejak', tab: 'pengalaman', hint: '#/rekam-jejak' },
+    { id: 'sec-sertifikasi', label: `Rekam Jejak: Sertifikasi (${certificationsData.length})`, target: 'rekam-jejak', tab: 'sertifikasi', hint: '?tab=sertifikasi' },
+    { id: 'sec-keahlian', label: 'Rekam Jejak: Keahlian Teknis', target: 'rekam-jejak', tab: 'keahlian', hint: '?tab=keahlian' }
   ].map((s) => ({
     id: s.id,
-    group: 'Navigasi Seksi',
+    group: 'Navigasi Laman',
     label: s.label,
-    hint: '#' + s.target,
+    hint: s.hint,
     icon: Compass,
-    run: () => {
-      document.getElementById(s.target)?.scrollIntoView({ behavior: 'smooth' })
-    }
+    run: () => emit('navigate', s.target, s.tab ? { tab: s.tab } : undefined)
   }))
 
   const projects = projectsData.map((p) => ({
@@ -269,6 +271,7 @@ onUnmounted(() => {
         class="palette-input"
         placeholder="Cari proyek, seksi, sertifikat, atau aksi..."
         autocomplete="off"
+        enterkeyhint="search"
         @keydown="onInputKeydown"
       />
       <button

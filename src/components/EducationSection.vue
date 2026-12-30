@@ -1,156 +1,69 @@
 <script setup>
-import { ref, computed } from 'vue'
-import { ArrowUpRight } from 'lucide-vue-next'
-import {
-  profileData,
-  educationData,
-  certificationCategories,
-  certificationsData,
-  testScoresData,
-  languagesData
-} from '../data/portfolioData.js'
+import { educationData, testScoresData, languagesData } from '../data/portfolioData.js'
 
-const activeCertCategory = ref('featured')
-
-const filteredCertifications = computed(() => {
-  if (activeCertCategory.value === 'featured') {
-    return certificationsData.filter((cert) => cert.highlight)
+const props = defineProps({
+  embedded: {
+    type: Boolean,
+    default: false
   }
-  return certificationsData.filter((cert) => cert.category === activeCertCategory.value)
 })
-
-const getCategoryCount = (categoryId) => {
-  if (categoryId === 'featured') {
-    return certificationsData.filter((cert) => cert.highlight).length
-  }
-  return certificationsData.filter((cert) => cert.category === categoryId).length
-}
 </script>
 
 <template>
-  <section id="pendidikan" class="section education-section">
+  <section id="pendidikan" :class="['section', 'education-section', { 'is-embedded': props.embedded }]">
     <div class="container">
       <div class="section-header" data-reveal>
-        <span class="section-index">03</span>
-        <h2 class="section-title">Pendidikan & Sertifikasi</h2>
+        <span v-if="!props.embedded" class="section-index">02</span>
+        <h2 :class="['section-title', { 'embedded-title': props.embedded }]">Pendidikan, Skor Tes & Bahasa</h2>
         <p class="section-subtitle">
-          Riwayat pendidikan formal, sertifikasi Cloud & AI, penghargaan kompetisi, kegiatan pendukung, dan skor tes Bahasa Inggris
+          Riwayat pendidikan formal, pemetaan kemampuan Bahasa Inggris, dan kemahiran bahasa
         </p>
       </div>
 
-      <div class="subsection-block" data-reveal>
-        <h3 class="subsection-title">Pendidikan formal</h3>
-        <div class="education-grid">
-          <article
-            v-for="edu in educationData"
-            :key="edu.id"
-            class="edu-card"
-          >
-            <div class="edu-card-top">
-              <span class="edu-period mono">{{ edu.period }}</span>
-              <span class="badge badge-accent">{{ edu.status }}</span>
-            </div>
-            <h4 class="edu-school">{{ edu.school }}</h4>
+      <div class="edu-timeline" data-reveal>
+        <article
+          v-for="edu in educationData"
+          :key="edu.id"
+          class="edu-entry"
+        >
+          <div class="edu-meta">
+            <span class="edu-period mono">{{ edu.period }}</span>
+            <span class="edu-status mono">{{ edu.status }}</span>
+          </div>
+
+          <div class="edu-rail-cell" aria-hidden="true">
+            <span :class="['edu-node', edu.id === 1 ? 'node-teal' : 'node-muted']"></span>
+          </div>
+
+          <div class="edu-content">
+            <h3 class="edu-school">{{ edu.school }}</h3>
             <p class="edu-degree">{{ edu.degree }}</p>
             <p class="edu-description">{{ edu.description }}</p>
-          </article>
-        </div>
+          </div>
+        </article>
       </div>
 
-      <div class="subsection-block" data-reveal>
-        <div class="certs-header">
-          <div>
-            <h3 class="subsection-title">Sertifikasi, Penghargaan & Badges</h3>
-            <p class="certs-count mono">
-              Menampilkan {{ filteredCertifications.length }} dari {{ certificationsData.length }} sertifikat dan badge terverifikasi
-            </p>
-          </div>
-          <a
-            :href="profileData.credly"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-outline btn-sm"
-            aria-label="Lihat semua badge di profil Credly Hanan Alghazali (buka di tab baru)"
-          >
-            <span>Profil Credly</span>
-            <ArrowUpRight :size="14" :stroke-width="1.5" aria-hidden="true" />
-          </a>
+      <div class="editorial-strip" data-reveal aria-label="Skor tes dan bahasa">
+        <div
+          v-for="test in testScoresData"
+          :key="test.id"
+          class="strip-cell"
+        >
+          <span class="strip-score mono">{{ test.score }}</span>
+          <span class="strip-title">{{ test.name }}</span>
+          <span class="strip-meta mono">{{ test.issuer }} · {{ test.date }}</span>
+          <p class="strip-note">{{ test.note }}</p>
         </div>
 
-        <div class="certs-tabs" role="tablist" aria-label="Kategori sertifikasi">
-          <button
-            v-for="cat in certificationCategories"
-            :key="cat.id"
-            type="button"
-            role="tab"
-            :aria-selected="activeCertCategory === cat.id"
-            :class="['tab-btn', { active: activeCertCategory === cat.id }]"
-            @click="activeCertCategory = cat.id"
+        <div class="strip-cell strip-languages">
+          <span class="strip-eyebrow mono">Bahasa</span>
+          <div
+            v-for="lang in languagesData"
+            :key="lang.name"
+            class="language-row"
           >
-            <span>{{ cat.label }}</span>
-            <span class="tab-count mono">{{ getCategoryCount(cat.id) }}</span>
-          </button>
-        </div>
-
-        <p v-if="activeCertCategory === 'other'" class="certs-category-note">
-          Sertifikat kegiatan organisasi, akademik, dan pengembangan diri di luar bidang IT
-        </p>
-
-        <TransitionGroup name="cert-list" tag="div" class="certs-grid">
-          <article
-            v-for="cert in filteredCertifications"
-            :key="cert.id"
-            class="cert-card"
-          >
-            <div class="cert-card-meta">
-              <span class="cert-issuer">{{ cert.issuer }}</span>
-              <span class="cert-date mono">{{ cert.date }}</span>
-            </div>
-            <h4 class="cert-name">{{ cert.name }}</h4>
-            <div class="cert-card-footer">
-              <span v-if="cert.credentialId" class="cert-id mono">ID: {{ cert.credentialId }}</span>
-              <span v-else class="cert-id">{{ cert.sourceLabel || 'Dokumen terverifikasi' }}</span>
-              <a
-                :href="cert.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="cert-link"
-                :aria-label="'Verifikasi ' + cert.name + ' (buka di tab baru)'"
-              >
-                <span>Verifikasi</span>
-                <ArrowUpRight :size="14" :stroke-width="1.5" aria-hidden="true" />
-              </a>
-            </div>
-          </article>
-        </TransitionGroup>
-      </div>
-
-      <div class="meta-two-col" data-reveal>
-        <div class="meta-card">
-          <h3 class="subsection-title">Skor tes</h3>
-          <div class="scores-list">
-            <div v-for="test in testScoresData" :key="test.id" class="score-item">
-              <div class="score-main">
-                <span class="score-name">{{ test.name }}</span>
-                <span class="score-value mono">{{ test.score }}</span>
-              </div>
-              <div class="score-sub">
-                <span>{{ test.issuer }}</span>
-                <span aria-hidden="true">·</span>
-                <span class="mono">{{ test.date }}</span>
-              </div>
-              <p class="score-note">{{ test.note }}</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="meta-card">
-          <h3 class="subsection-title">Bahasa</h3>
-          <div class="languages-list">
-            <div v-for="lang in languagesData" :key="lang.name" class="language-item">
-              <span class="language-name">{{ lang.name }}</span>
-              <span class="language-level">{{ lang.level }}</span>
-            </div>
+            <span class="language-name">{{ lang.name }}</span>
+            <span class="language-level">{{ lang.level }}</span>
           </div>
         </div>
       </div>
@@ -163,352 +76,258 @@ const getCategoryCount = (categoryId) => {
   background-color: var(--bg-section-tint);
 }
 
-.subsection-block {
+.education-section.is-embedded {
+  background-color: transparent;
+  padding: 32px 0 12px;
+  border-bottom: none;
+}
+
+.education-section.is-embedded .section-header {
+  margin-bottom: 24px;
+}
+
+.embedded-title {
+  font-size: 24px;
+}
+
+/* Compact Vertical Glowing Timeline */
+.edu-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   margin-bottom: 40px;
 }
 
-.subsection-title {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-primary);
-  margin-bottom: 16px;
-}
-
-/* Education Cards */
-.education-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
+.edu-timeline::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 6px;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    var(--accent) 0%,
+    var(--border-strong) 70%,
+    var(--border-hairline) 100%
+  );
+  border-radius: 999px;
 }
 
 @media (min-width: 768px) {
-  .education-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .edu-timeline::before {
+    left: 204px;
   }
 }
 
-.edu-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  padding: 24px;
-  box-shadow: var(--shadow-sm), var(--surface-highlight);
-  display: flex;
-  flex-direction: column;
+.edu-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 8px;
-  transition: border-color var(--dur-fast) var(--ease-out);
+  padding-left: 28px;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-hairline);
 }
 
-.edu-card:hover {
-  border-color: var(--border-strong);
+.edu-entry:last-child {
+  padding-bottom: 4px;
+  margin-bottom: 0;
+  border-bottom: none;
 }
 
-.edu-card-top {
+@media (min-width: 768px) {
+  .edu-entry {
+    grid-template-columns: 180px 48px minmax(0, 1fr);
+    gap: 0;
+    padding-left: 0;
+  }
+}
+
+.edu-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .edu-meta {
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    padding-top: 2px;
+    padding-right: 4px;
+    gap: 4px;
+  }
 }
 
 .edu-period {
   font-size: 13px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--text-primary);
+}
+
+.edu-status {
+  font-size: 11px;
+  color: var(--accent-subtle-text);
+}
+
+.edu-rail-cell {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  display: flex;
+  justify-content: center;
+}
+
+@media (min-width: 768px) {
+  .edu-rail-cell {
+    position: relative;
+    left: auto;
+    top: 6px;
+  }
+}
+
+.edu-node {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-body);
+  position: relative;
+  z-index: 1;
+}
+
+.node-teal {
+  background-color: var(--accent);
+  box-shadow: 0 0 14px var(--glow-accent);
+}
+
+.node-muted {
+  background-color: var(--border-strong);
+}
+
+.edu-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .edu-school {
-  font-size: 18px;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
 .edu-degree {
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--accent-subtle-text);
 }
 
 .edu-description {
   font-size: 14px;
-  color: var(--text-muted);
-  line-height: 1.55;
-}
-
-/* Certifications */
-.certs-header {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-@media (min-width: 768px) {
-  .certs-header {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-}
-
-.certs-header .subsection-title {
-  margin-bottom: 4px;
-}
-
-.certs-count {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.certs-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  padding: 0 16px;
-  min-height: 40px;
-  border-radius: var(--radius-md);
-  background-color: transparent;
-  border: 1px solid var(--border-hairline);
   color: var(--text-secondary);
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
-}
-
-.tab-btn:hover {
-  background-color: var(--bg-raised);
-  color: var(--text-primary);
-}
-
-.tab-btn.active {
-  background-color: var(--bg-raised);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-  box-shadow: var(--surface-highlight);
-}
-
-.tab-count {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.tab-btn.active .tab-count {
-  color: var(--accent-subtle-text);
-}
-
-.certs-category-note {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin-bottom: 16px;
-}
-
-.certs-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-}
-
-@media (min-width: 768px) {
-  .certs-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.cert-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  padding: 20px;
-  box-shadow: var(--shadow-sm), var(--surface-highlight);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: border-color var(--dur-fast) var(--ease-out);
-}
-
-.cert-card:hover {
-  border-color: var(--border-strong);
-}
-
-.cert-card-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.cert-issuer {
-  font-weight: 500;
-  color: var(--accent-subtle-text);
-}
-
-.cert-date {
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.cert-name {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text-primary);
-  line-height: 1.4;
-  flex-grow: 1;
-}
-
-.cert-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-hairline);
+  line-height: 1.6;
+  max-width: 68ch;
   margin-top: 4px;
 }
 
-.cert-id {
-  font-size: 12px;
-  color: var(--text-muted);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.cert-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--accent);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.cert-link:hover {
-  color: var(--accent-hover);
-}
-
-/* TransitionGroup */
-.cert-list-enter-active,
-.cert-list-leave-active {
-  transition:
-    opacity var(--dur-med) var(--ease-out),
-    transform var(--dur-med) var(--ease-out);
-}
-
-.cert-list-enter-from,
-.cert-list-leave-to {
-  opacity: 0;
-  transform: translateY(6px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cert-list-enter-from,
-  .cert-list-leave-to {
-    transform: none;
-  }
-}
-
-/* Test Scores & Languages */
-.meta-two-col {
+/* Horizontal Editorial Strip for Scores & Languages */
+.editorial-strip {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
-}
-
-@media (min-width: 768px) {
-  .meta-two-col {
-    grid-template-columns: 1.2fr 0.8fr;
-  }
-}
-
-.meta-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  padding: 24px;
-  box-shadow: var(--shadow-sm), var(--surface-highlight);
-}
-
-.scores-list,
-.languages-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.score-item {
-  padding-bottom: 16px;
+  gap: 24px;
+  padding: 24px 0;
+  border-top: 1px solid var(--border-hairline);
   border-bottom: 1px solid var(--border-hairline);
 }
 
-.score-item:last-child {
+@media (min-width: 768px) {
+  .editorial-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+  }
+}
+
+.strip-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.strip-cell:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }
 
-.score-main {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+@media (min-width: 768px) {
+  .strip-cell {
+    padding: 0 24px;
+    border-bottom: none;
+    border-right: 1px solid var(--border-hairline);
+  }
+
+  .strip-cell:first-child {
+    padding-left: 0;
+  }
+
+  .strip-cell:last-child {
+    padding-right: 0;
+    border-right: none;
+  }
 }
 
-.score-name {
-  font-size: 15px;
+.strip-score {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--accent-subtle-text);
+  line-height: 1.15;
+}
+
+.strip-title {
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
 }
 
-.score-value {
-  font-size: 20px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.score-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+.strip-meta {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.strip-note {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
   margin-top: 4px;
 }
 
-.score-note {
-  font-size: 13px;
-  color: var(--text-secondary);
-  margin-top: 6px;
-  line-height: 1.5;
+.strip-languages {
+  gap: 12px;
 }
 
-.language-item {
+.strip-eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.language-row {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px;
-  background-color: var(--bg-raised);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-md);
+  gap: 2px;
 }
 
 .language-name {
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
-  font-size: 14px;
 }
 
 .language-level {

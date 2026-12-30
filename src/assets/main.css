@@ -100,10 +100,13 @@ html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   font-size: 15px;
@@ -119,6 +122,18 @@ input[type="radio"],
 [role="button"],
 [role="tab"] {
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 button:disabled,
@@ -184,8 +199,10 @@ a {
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-a:hover {
-  color: var(--accent-hover);
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--accent-hover);
+  }
 }
 
 .mono {
@@ -260,11 +277,13 @@ a:hover {
     transform var(--dur-fast) var(--ease-out);
 }
 
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: var(--accent-contrast);
-  box-shadow: 0 0 24px var(--glow-accent);
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: var(--accent-contrast);
+    box-shadow: 0 0 24px var(--glow-accent);
+  }
 }
 
 .btn-secondary {
@@ -274,9 +293,11 @@ a:hover {
   box-shadow: var(--surface-highlight);
 }
 
-.btn-secondary:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
 }
 
 .btn-outline {
@@ -285,9 +306,11 @@ a:hover {
   border-color: var(--border-strong);
 }
 
-.btn-outline:hover:not(:disabled) {
-  background-color: var(--bg-raised);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .btn-outline:hover:not(:disabled) {
+    background-color: var(--bg-raised);
+    color: var(--text-primary);
+  }
 }
 
 /* Badges */
@@ -312,14 +335,14 @@ a:hover {
 
 /* Section Shared Layout */
 .section {
-  padding: 64px 0;
+  padding: 48px 0;
   border-bottom: 1px solid var(--border-hairline);
   scroll-margin-top: 64px;
 }
 
 @media (min-width: 768px) {
   .section {
-    padding: 80px 0;
+    padding: 60px 0;
   }
 }
 
@@ -377,7 +400,7 @@ dialog.project-dialog {
   margin: auto;
   padding: 0;
   width: min(640px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-xl);
   background-color: var(--bg-surface);
@@ -442,7 +465,7 @@ dialog.command-dialog {
   margin: 12vh auto auto;
   padding: 0;
   width: min(600px, calc(100vw - 24px));
-  max-height: min(560px, calc(100vh - 20vh));
+  max-height: min(560px, calc(100dvh - 20vh));
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
   background-color: var(--bg-surface);
@@ -503,6 +526,98 @@ dialog.command-dialog[open]:where(:not([data-closing])) {
   }
 }
 
+/* Contact Modal (Desktop) / Bottom Sheet (Mobile) */
+dialog.contact-dialog {
+  margin: auto 0 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 90dvh;
+  border: 1px solid var(--border-strong);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-float), var(--surface-highlight);
+  overflow: hidden;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: var(--dur-med);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+dialog.contact-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.contact-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  backdrop-filter: blur(4px);
+  background-color: rgba(5, 8, 15, 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: var(--dur-med);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.contact-dialog {
+    transform: translateY(24px);
+  }
+}
+
+dialog.contact-dialog[open]:where(:not([data-closing])) {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0);
+
+    @starting-style {
+      transform: translateY(24px);
+    }
+  }
+
+  &::backdrop {
+    background-color: rgba(5, 8, 15, 0.68);
+
+    @starting-style {
+      background-color: rgba(5, 8, 15, 0);
+    }
+  }
+}
+
+@media (min-width: 768px) {
+  dialog.contact-dialog {
+    margin: auto;
+    width: min(820px, calc(100vw - 32px));
+    max-height: calc(100dvh - 48px);
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.contact-dialog {
+      transform: translateY(8px) scale(0.98);
+    }
+
+    dialog.contact-dialog[open]:where(:not([data-closing])) {
+      transform: translateY(0) scale(1);
+
+      @starting-style {
+        transform: translateY(8px) scale(0.98);
+      }
+    }
+  }
+}
+
 /* ==========================================================================
    Native <details> Accordion Animation (unscoped)
    ========================================================================== */
@@ -527,6 +642,27 @@ dialog.command-dialog[open]:where(:not([data-closing])) {
 }
 
 /* ==========================================================================
+   Page Route Transitions (unscoped)
+   ========================================================================== */
+
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition-property: opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* ==========================================================================
    Reduced Motion Support
    ========================================================================== */
 
@@ -535,8 +671,15 @@ dialog.command-dialog[open]:where(:not([data-closing])) {
     scroll-behavior: auto;
   }
 
+  .page-fade-enter-from,
+  .page-fade-leave-to {
+    transform: none;
+  }
+
   dialog.project-dialog,
-  dialog.project-dialog::backdrop {
+  dialog.project-dialog::backdrop,
+  dialog.contact-dialog,
+  dialog.contact-dialog::backdrop {
     transition-duration: 100ms;
   }
 

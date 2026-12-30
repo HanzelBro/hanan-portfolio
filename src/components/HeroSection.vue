@@ -16,7 +16,7 @@ import {
 import InteractiveCard from './InteractiveCard.vue'
 import { profileData } from '../data/portfolioData.js'
 
-const emit = defineEmits(['open-palette'])
+const emit = defineEmits(['open-palette', 'navigate', 'open-contact'])
 
 const { copy, copied } = useClipboard({
   source: () => profileData.email,
@@ -122,12 +122,26 @@ onUnmounted(() => {
         <p class="hero-bio">{{ profileData.bio }}</p>
 
         <div class="hero-actions">
-          <a href="#proyek" class="btn btn-primary">
+          <a
+            href="#/proyek"
+            class="btn btn-primary"
+            @click.prevent="emit('navigate', 'proyek')"
+          >
             <span>Lihat Proyek</span>
             <ArrowUpRight :size="16" :stroke-width="1.75" aria-hidden="true" />
           </a>
-          <a href="#kontak" class="btn btn-secondary">Hubungi Saya</a>
-          <a href="#terminal" class="btn btn-outline">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            @click="emit('open-contact')"
+          >
+            Hubungi Saya
+          </button>
+          <a
+            href="#terminal"
+            class="btn btn-outline hero-terminal-btn"
+            @click.prevent="emit('navigate', 'beranda', { scrollToId: 'terminal' })"
+          >
             <Terminal :size="15" :stroke-width="1.5" aria-hidden="true" />
             <span>Terminal</span>
           </a>
@@ -163,7 +177,7 @@ onUnmounted(() => {
           </a>
           <button
             type="button"
-            class="quiet-link quiet-link-btn"
+            class="quiet-link quiet-link-btn hero-copy-email-link"
             :aria-label="copied ? 'Email tersalin ke papan klip' : 'Salin alamat email'"
             @click="copy()"
           >
@@ -173,7 +187,7 @@ onUnmounted(() => {
           </button>
           <button
             type="button"
-            class="quiet-link quiet-link-btn"
+            class="quiet-link quiet-link-btn desktop-only-link"
             @click="emit('open-palette')"
           >
             <Search :size="14" :stroke-width="1.5" aria-hidden="true" />
@@ -405,8 +419,32 @@ onUnmounted(() => {
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.quiet-link:hover {
-  color: var(--accent-subtle-text);
+@media (hover: hover) and (pointer: fine) {
+  .quiet-link:hover {
+    color: var(--accent-subtle-text);
+  }
+}
+
+.hero-terminal-btn,
+.hero-copy-email-link {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .hero-terminal-btn,
+  .hero-copy-email-link {
+    display: inline-flex;
+  }
+}
+
+.desktop-only-link {
+  display: none;
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  .desktop-only-link {
+    display: inline-flex;
+  }
 }
 
 .quiet-link-btn {
@@ -419,33 +457,45 @@ onUnmounted(() => {
 .hero-metrics {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  row-gap: 14px;
   max-width: 540px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 @media (min-width: 540px) {
   .hero-metrics {
     grid-template-columns: repeat(4, 1fr);
+    row-gap: 0;
   }
 }
 
 .metric-item {
-  padding: 12px 14px;
-  background-color: color-mix(in srgb, var(--bg-card) 82%, transparent);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(8px);
+  padding: 2px 16px 2px 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.metric-highlight {
-  border-color: color-mix(in srgb, var(--accent-amber) 38%, var(--border-hairline));
+@media (min-width: 540px) {
+  .metric-item {
+    padding: 2px 16px;
+    border-right: 1px solid var(--border-hairline);
+  }
+
+  .metric-item:first-child {
+    padding-left: 0;
+  }
+
+  .metric-item:last-child {
+    border-right: none;
+    padding-right: 0;
+  }
 }
 
 .metric-num {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 500;
   color: var(--text-primary);
   line-height: 1.2;

@@ -4,11 +4,11 @@ import { useEventListener } from '@vueuse/core'
 import { Search, X, Code2, ArrowUpRight } from 'lucide-vue-next'
 import { projectsData, projectCategories } from '../data/portfolioData.js'
 import InteractiveCard from './InteractiveCard.vue'
-import ProjectModal from './ProjectModal.vue'
+
+const emit = defineEmits(['open-project'])
 
 const activeCategory = ref('all')
 const searchQuery = ref('')
-const selectedProject = ref(null)
 const searchInputRef = ref(null)
 
 const filteredProjects = computed(() => {
@@ -41,29 +41,16 @@ const resetFilters = () => {
 }
 
 const openProjectModal = (project) => {
-  selectedProject.value = project
+  emit('open-project', project)
 }
-
-const openProjectById = (id) => {
-  const found = projectsData.find((p) => p.id === id)
-  if (found) {
-    selectedProject.value = found
-  }
-}
-
-const closeProjectModal = () => {
-  selectedProject.value = null
-}
-
-defineExpose({ openProjectById })
 </script>
 
 <template>
   <section id="proyek" class="section projects-section">
     <div class="container">
       <div class="section-header" data-reveal>
-        <span class="section-index">02</span>
-        <h2 class="section-title">Proyek & Karya Pilihan</h2>
+        <span class="section-index">01</span>
+        <h1 class="section-title">Proyek & Karya Pilihan</h1>
         <p class="section-subtitle">
           Perangkat lunak open source, karya kompetisi nasional, dan kolaborasi teknologi lengkap dengan preview visualnya
         </p>
@@ -96,6 +83,7 @@ defineExpose({ openProjectById })
               class="search-input"
               placeholder="Cari proyek atau stack"
               autocomplete="off"
+              enterkeyhint="search"
             />
             <kbd v-if="!searchQuery" class="kbd search-kbd" aria-hidden="true">/</kbd>
             <button
@@ -214,11 +202,6 @@ defineExpose({ openProjectById })
         </button>
       </div>
     </div>
-
-    <ProjectModal
-      :project="selectedProject"
-      @close="closeProjectModal"
-    />
   </section>
 </template>
 
@@ -264,9 +247,11 @@ defineExpose({ openProjectById })
     color var(--dur-fast) var(--ease-out);
 }
 
-.tab-btn:hover {
-  background-color: var(--bg-raised);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .tab-btn:hover {
+    background-color: var(--bg-raised);
+    color: var(--text-primary);
+  }
 }
 
 .tab-btn.active {
@@ -333,8 +318,10 @@ defineExpose({ openProjectById })
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.clear-search-btn:hover {
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .clear-search-btn:hover {
+    color: var(--text-primary);
+  }
 }
 
 .results-info {
@@ -389,8 +376,10 @@ defineExpose({ openProjectById })
   transition: transform 520ms var(--ease-out);
 }
 
-.project-card:hover .project-media-img {
-  transform: scale(1.05);
+@media (hover: hover) and (pointer: fine) {
+  .project-card:hover .project-media-img {
+    transform: scale(1.05);
+  }
 }
 
 .media-overlay {
@@ -520,9 +509,11 @@ defineExpose({ openProjectById })
     color var(--dur-fast) var(--ease-out);
 }
 
-.icon-link-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent-subtle-text);
+@media (hover: hover) and (pointer: fine) {
+  .icon-link-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent-subtle-text);
+  }
 }
 
 /* Empty State */

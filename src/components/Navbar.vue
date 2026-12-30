@@ -1,52 +1,39 @@
 <script setup>
-import { ref } from 'vue'
-import { onKeyStroke } from '@vueuse/core'
-import { Sun, Moon, Menu, X, Search } from 'lucide-vue-next'
+import { Sun, Moon, Search } from 'lucide-vue-next'
 import { profileData } from '../data/portfolioData.js'
+import { PAGES } from '../composables/useRouter.js'
 
 const props = defineProps({
   currentTheme: {
     type: String,
     required: true
   },
-  activeSection: {
+  currentPage: {
     type: String,
-    default: 'tentang'
+    default: 'beranda'
+  },
+  isContactOpen: {
+    type: Boolean,
+    default: false
   }
 })
 
-const emit = defineEmits(['toggle-theme', 'open-palette'])
+const emit = defineEmits(['toggle-theme', 'open-palette', 'navigate', 'open-contact'])
 
-const isMobileMenuOpen = ref(false)
-
-const navLinks = [
-  { id: 'tentang', href: '#tentang', label: 'Tentang' },
-  { id: 'pengalaman', href: '#pengalaman', label: 'Pengalaman' },
-  { id: 'proyek', href: '#proyek', label: 'Proyek' },
-  { id: 'pendidikan', href: '#pendidikan', label: 'Pendidikan' },
-  { id: 'keahlian', href: '#keahlian', label: 'Keahlian' },
-  { id: 'kontak', href: '#kontak', label: 'Kontak' }
-]
-
-const toggleMobileMenu = () => {
-  isMobileMenuOpen.value = !isMobileMenuOpen.value
+const handleNav = (pageId) => {
+  emit('navigate', pageId)
 }
-
-const closeMobileMenu = () => {
-  isMobileMenuOpen.value = false
-}
-
-onKeyStroke('Escape', () => {
-  if (isMobileMenuOpen.value) {
-    closeMobileMenu()
-  }
-})
 </script>
 
 <template>
   <header class="navbar-header">
     <div class="container navbar-container">
-      <a href="#tentang" class="brand-link" aria-label="Beranda Hanan Alghazali">
+      <a
+        href="#/"
+        class="brand-link"
+        aria-label="Beranda Hanan Alghazali"
+        @click.prevent="handleNav('beranda')"
+      >
         <img
           :src="profileData.avatar"
           :alt="profileData.name"
@@ -59,14 +46,25 @@ onKeyStroke('Escape', () => {
 
       <nav class="desktop-nav" aria-label="Navigasi Utama">
         <ul class="nav-list">
-          <li v-for="link in navLinks" :key="link.href">
+          <li v-for="link in PAGES" :key="link.id">
             <a
-              :href="link.href"
-              :class="['nav-link', { active: props.activeSection === link.id }]"
-              :aria-current="props.activeSection === link.id ? 'true' : undefined"
+              :href="link.hash"
+              :class="['nav-link', { active: !props.isContactOpen && props.currentPage === link.id }]"
+              :aria-current="!props.isContactOpen && props.currentPage === link.id ? 'page' : undefined"
+              @click.prevent="handleNav(link.id)"
             >
               {{ link.label }}
             </a>
+          </li>
+          <li>
+            <button
+              type="button"
+              :class="['nav-link', 'nav-btn', { active: props.isContactOpen }]"
+              aria-haspopup="dialog"
+              @click="emit('open-contact')"
+            >
+              Kontak
+            </button>
           </li>
         </ul>
       </nav>
@@ -93,43 +91,8 @@ onKeyStroke('Escape', () => {
           <Sun v-if="props.currentTheme === 'dark'" :size="18" :stroke-width="1.5" aria-hidden="true" />
           <Moon v-else :size="18" :stroke-width="1.5" aria-hidden="true" />
         </button>
-
-        <button
-          type="button"
-          class="icon-btn mobile-menu-btn"
-          aria-label="Menu navigasi"
-          :aria-expanded="isMobileMenuOpen"
-          aria-controls="mobile-navigation"
-          @click="toggleMobileMenu"
-        >
-          <Menu v-if="!isMobileMenuOpen" :size="18" :stroke-width="1.5" aria-hidden="true" />
-          <X v-else :size="18" :stroke-width="1.5" aria-hidden="true" />
-        </button>
       </div>
     </div>
-
-    <Transition name="drawer">
-      <div
-        v-if="isMobileMenuOpen"
-        id="mobile-navigation"
-        class="mobile-nav-panel"
-      >
-        <div class="container">
-          <ul class="mobile-nav-list">
-            <li v-for="link in navLinks" :key="'mob-' + link.href">
-              <a
-                :href="link.href"
-                :class="['mobile-nav-link', { active: props.activeSection === link.id }]"
-                :aria-current="props.activeSection === link.id ? 'true' : undefined"
-                @click="closeMobileMenu"
-              >
-                {{ link.label }}
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </Transition>
   </header>
 </template>
 
@@ -138,6 +101,7 @@ onKeyStroke('Escape', () => {
   position: sticky;
   top: 0;
   z-index: 100;
+  padding-top: env(safe-area-inset-top, 0px);
   background-color: var(--bg-glass);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -160,8 +124,10 @@ onKeyStroke('Escape', () => {
   font-size: 15px;
 }
 
-.brand-link:hover {
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .brand-link:hover {
+    color: var(--text-primary);
+  }
 }
 
 .brand-avatar {
@@ -190,7 +156,8 @@ onKeyStroke('Escape', () => {
   transition:
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 @media (min-width: 768px) {
@@ -199,10 +166,16 @@ onKeyStroke('Escape', () => {
   }
 }
 
-.palette-trigger:hover {
-  background-color: var(--bg-raised);
-  border-color: var(--accent);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .palette-trigger:hover {
+    background-color: var(--bg-raised);
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+}
+
+.palette-trigger:active {
+  transform: scale(0.97);
 }
 
 .palette-label,
@@ -234,7 +207,7 @@ onKeyStroke('Escape', () => {
 .nav-list {
   display: flex;
   list-style: none;
-  gap: 24px;
+  gap: 28px;
 }
 
 .nav-link {
@@ -246,6 +219,13 @@ onKeyStroke('Escape', () => {
   font-weight: 400;
   font-size: 14px;
   transition: color var(--dur-fast) var(--ease-out);
+}
+
+.nav-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
 }
 
 .nav-link::after {
@@ -261,8 +241,10 @@ onKeyStroke('Escape', () => {
   transition: transform var(--dur-med) var(--ease-out);
 }
 
-.nav-link:hover {
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover {
+    color: var(--text-primary);
+  }
 }
 
 .nav-link.active {
@@ -304,78 +286,15 @@ onKeyStroke('Escape', () => {
   }
 }
 
-.icon-btn:hover {
-  background-color: var(--bg-raised);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover {
+    background-color: var(--bg-raised);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
 }
 
 .icon-btn:active {
   transform: scale(0.97);
-}
-
-.mobile-menu-btn {
-  display: inline-flex;
-}
-
-@media (min-width: 768px) {
-  .mobile-menu-btn {
-    display: none;
-  }
-}
-
-.mobile-nav-panel {
-  background-color: var(--bg-surface);
-  border-top: 1px solid var(--border-hairline);
-  padding: 12px 0 16px;
-  box-shadow: var(--shadow-float);
-}
-
-.mobile-nav-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mobile-nav-link {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  color: var(--text-secondary);
-  font-weight: 400;
-  font-size: 15px;
-  border-radius: var(--radius-md);
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
-}
-
-.mobile-nav-link:hover,
-.mobile-nav-link.active {
-  background-color: var(--bg-raised);
-  color: var(--text-primary);
-  font-weight: 500;
-}
-
-.drawer-enter-active,
-.drawer-leave-active {
-  transition:
-    opacity 180ms var(--ease-out),
-    transform 180ms var(--ease-out);
-}
-
-.drawer-enter-from,
-.drawer-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .drawer-enter-from,
-  .drawer-leave-to {
-    transform: none;
-  }
 }
 </style>

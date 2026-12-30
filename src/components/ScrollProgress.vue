@@ -1,5 +1,12 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
+
+const props = defineProps({
+  routeKey: {
+    type: String,
+    default: ''
+  }
+})
 
 const barRef = ref(null)
 let rafId = null
@@ -19,6 +26,17 @@ const onScroll = () => {
     rafId = requestAnimationFrame(updateProgress)
   }
 }
+
+watch(
+  () => props.routeKey,
+  async () => {
+    if (barRef.value) {
+      barRef.value.style.transform = 'scaleX(0)'
+    }
+    await nextTick()
+    updateProgress()
+  }
+)
 
 onMounted(() => {
   updateProgress()

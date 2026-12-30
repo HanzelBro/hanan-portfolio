@@ -1,6 +1,22 @@
 <script setup>
-import { ArrowUp } from 'lucide-vue-next'
+import { useClipboard } from '@vueuse/core'
+import { ArrowUp, ArrowUpRight, Copy, Check, Mail } from 'lucide-vue-next'
 import { profileData } from '../data/portfolioData.js'
+import { PAGES } from '../composables/useRouter.js'
+
+const props = defineProps({
+  currentPage: {
+    type: String,
+    default: 'beranda'
+  }
+})
+
+const emit = defineEmits(['navigate', 'open-contact'])
+
+const { copy, copied } = useClipboard({
+  source: () => profileData.email,
+  copiedDuring: 2000
+})
 
 const scrollToTop = () => {
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -21,12 +37,16 @@ const scrollToTop = () => {
         </div>
 
         <nav class="footer-nav" aria-label="Navigasi Footer">
-          <a href="#tentang" class="footer-link">Tentang</a>
-          <a href="#pengalaman" class="footer-link">Pengalaman</a>
-          <a href="#proyek" class="footer-link">Proyek</a>
-          <a href="#pendidikan" class="footer-link">Pendidikan</a>
-          <a href="#keahlian" class="footer-link">Keahlian</a>
-          <a href="#kontak" class="footer-link">Kontak</a>
+          <a
+            v-for="link in PAGES"
+            :key="'foot-' + link.id"
+            :href="link.hash"
+            :class="['footer-link', { active: props.currentPage === link.id }]"
+            :aria-current="props.currentPage === link.id ? 'page' : undefined"
+            @click.prevent="emit('navigate', link.id)"
+          >
+            {{ link.label }}
+          </a>
         </nav>
 
         <button
@@ -37,6 +57,46 @@ const scrollToTop = () => {
         >
           <ArrowUp :size="16" :stroke-width="1.5" aria-hidden="true" />
           <span>Ke atas</span>
+        </button>
+      </div>
+
+      <div class="footer-quick-contact" aria-label="Tautan kontak cepat">
+        <a
+          :href="profileData.linkedin"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-contact-link"
+        >
+          <span>LinkedIn</span>
+          <ArrowUpRight :size="13" :stroke-width="1.5" aria-hidden="true" />
+        </a>
+        <a
+          :href="profileData.github"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-contact-link"
+        >
+          <span>GitHub</span>
+          <ArrowUpRight :size="13" :stroke-width="1.5" aria-hidden="true" />
+        </a>
+        <button
+          type="button"
+          class="footer-contact-link footer-contact-btn"
+          :aria-label="copied ? 'Email tersalin' : 'Salin alamat email'"
+          @click="copy()"
+        >
+          <Check v-if="copied" :size="13" :stroke-width="1.5" aria-hidden="true" />
+          <Copy v-else :size="13" :stroke-width="1.5" aria-hidden="true" />
+          <span>{{ copied ? 'Email tersalin' : 'Salin Email' }}</span>
+        </button>
+        <button
+          type="button"
+          class="footer-contact-link footer-contact-btn footer-contact-accent"
+          aria-haspopup="dialog"
+          @click="emit('open-contact')"
+        >
+          <Mail :size="13" :stroke-width="1.5" aria-hidden="true" />
+          <span>Kirim Pesan</span>
         </button>
       </div>
 
@@ -56,28 +116,28 @@ const scrollToTop = () => {
 .site-footer {
   background-color: var(--bg-surface);
   border-top: 1px solid var(--border-hairline);
-  padding: 40px 0 32px;
+  padding: 36px 0 calc(96px + env(safe-area-inset-bottom, 0px));
   margin-top: auto;
+}
+
+@media (min-width: 768px) {
+  .site-footer {
+    padding: 40px 0 32px;
+  }
 }
 
 .footer-container {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 .footer-top {
   display: flex;
-  flex-direction: column;
-  gap: 20px;
+  flex-direction: row;
+  gap: 16px;
   align-items: center;
   justify-content: space-between;
-}
-
-@media (min-width: 768px) {
-  .footer-top {
-    flex-direction: row;
-  }
 }
 
 .footer-brand {
@@ -108,10 +168,16 @@ const scrollToTop = () => {
 }
 
 .footer-nav {
-  display: flex;
+  display: none;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 22px;
   justify-content: center;
+}
+
+@media (min-width: 768px) {
+  .footer-nav {
+    display: flex;
+  }
 }
 
 .footer-link {
@@ -120,8 +186,15 @@ const scrollToTop = () => {
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.footer-link:hover {
+@media (hover: hover) and (pointer: fine) {
+  .footer-link:hover {
+    color: var(--text-primary);
+  }
+}
+
+.footer-link.active {
   color: var(--text-primary);
+  font-weight: 500;
 }
 
 .back-to-top-btn {
@@ -144,13 +217,63 @@ const scrollToTop = () => {
     transform var(--dur-fast) var(--ease-out);
 }
 
-.back-to-top-btn:hover {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .back-to-top-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
 }
 
 .back-to-top-btn:active {
   transform: scale(0.98);
+}
+
+.footer-quick-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+@media (min-width: 768px) {
+  .footer-quick-contact {
+    justify-content: flex-start;
+  }
+}
+
+.footer-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  min-height: 36px;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.footer-contact-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+}
+
+.footer-contact-accent {
+  color: var(--accent-subtle-text);
+  font-weight: 500;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .footer-contact-link:hover {
+    color: var(--text-primary);
+  }
+
+  .footer-contact-accent:hover {
+    color: var(--accent-hover);
+  }
 }
 
 .footer-bottom {
@@ -160,7 +283,7 @@ const scrollToTop = () => {
   align-items: center;
   text-align: center;
   border-top: 1px solid var(--border-hairline);
-  padding-top: 20px;
+  padding-top: 16px;
 }
 
 @media (min-width: 768px) {

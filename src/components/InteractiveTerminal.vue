@@ -8,7 +8,7 @@ import {
   certificationsData
 } from '../data/portfolioData.js'
 
-const emit = defineEmits(['toggle-theme'])
+const emit = defineEmits(['toggle-theme', 'navigate', 'open-contact'])
 
 const inputRef = ref(null)
 const outputRef = ref(null)
@@ -49,15 +49,40 @@ const runCommand = async (raw) => {
   if (cmd === 'help') {
     pushEntry(input, [
       'Perintah yang tersedia:',
-      '  whoami    - ringkasan profil Hanan Alghazali',
-      '  awards    - prestasi nasional & internasional',
-      '  projects  - daftar proyek & kolaborasi aktif',
-      '  skills    - stack teknis per kategori',
-      '  certs     - ringkasan 23 sertifikat & badges',
-      '  contact   - email, LinkedIn, GitHub & Credly',
-      '  theme     - ganti tema gelap / terang',
-      '  clear     - bersihkan layar terminal'
+      '  whoami       - ringkasan profil Hanan Alghazali',
+      '  awards       - prestasi nasional & internasional',
+      '  projects     - daftar proyek & kolaborasi aktif',
+      '  skills       - stack teknis per kategori',
+      '  certs        - ringkasan 23 sertifikat & badges',
+      '  contact      - email, LinkedIn, GitHub & Credly',
+      '  go <laman>   - buka laman (beranda, proyek, jejak, sertifikasi, keahlian, kontak)',
+      '  theme        - ganti tema gelap / terang',
+      '  clear        - bersihkan layar terminal'
     ])
+  } else if (cmd.startsWith('go ') || cmd.startsWith('open ')) {
+    const dest = cmd.split(/\s+/)[1] || ''
+    if (dest === 'kontak') {
+      pushEntry(input, ['Membuka dialog kontak...'], 'accent')
+      emit('open-contact')
+    } else if (dest === 'beranda' || dest === 'proyek') {
+      pushEntry(input, [`Membuka laman ${dest}...`], 'accent')
+      emit('navigate', dest)
+    } else if (dest === 'rekam-jejak' || dest === 'jejak' || dest === 'pengalaman') {
+      pushEntry(input, ['Membuka Rekam Jejak (Pengalaman & Pendidikan)...'], 'accent')
+      emit('navigate', 'rekam-jejak', { tab: 'pengalaman' })
+    } else if (dest === 'sertifikasi' || dest === 'kredensial') {
+      pushEntry(input, ['Membuka Rekam Jejak (Sertifikasi)...'], 'accent')
+      emit('navigate', 'rekam-jejak', { tab: 'sertifikasi' })
+    } else if (dest === 'keahlian') {
+      pushEntry(input, ['Membuka Rekam Jejak (Keahlian)...'], 'accent')
+      emit('navigate', 'rekam-jejak', { tab: 'keahlian' })
+    } else {
+      pushEntry(
+        input,
+        [`Laman "${dest}" tidak tersedia. Pilih: beranda, proyek, jejak, sertifikasi, keahlian, kontak.`],
+        'error'
+      )
+    }
   } else if (cmd === 'whoami') {
     pushEntry(input, [
       `${profileData.name} (${profileData.institution})`,
@@ -146,7 +171,7 @@ onMounted(() => {
   <section id="terminal" class="section terminal-section">
     <div class="container">
       <div class="section-header" data-reveal>
-        <span class="section-index">00</span>
+        <span class="section-index">02</span>
         <h2 class="section-title">Terminal Interaktif</h2>
         <p class="section-subtitle">
           Jelajahi profil, prestasi, proyek, dan tema situs langsung dari prompt mini ini
@@ -192,6 +217,8 @@ onMounted(() => {
             class="term-input"
             placeholder="Ketik help, projects, skills, theme..."
             autocomplete="off"
+            autocapitalize="none"
+            enterkeyhint="send"
             spellcheck="false"
             @keydown="onKeydown"
           />
@@ -280,14 +307,24 @@ onMounted(() => {
 }
 
 .terminal-output {
-  max-height: 280px;
+  max-height: 175px;
   overflow-y: auto;
-  padding: 20px;
+  overscroll-behavior: contain;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  font-size: 13px;
+  gap: 12px;
+  font-size: 12.5px;
   line-height: 1.55;
+}
+
+@media (min-width: 768px) {
+  .terminal-output {
+    max-height: 280px;
+    padding: 20px;
+    gap: 14px;
+    font-size: 13px;
+  }
 }
 
 .term-cmd {
@@ -337,9 +374,15 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 20px;
+  padding: 10px 14px;
   border-top: 1px solid var(--border-hairline);
   background-color: color-mix(in srgb, var(--bg-body) 72%, transparent);
+}
+
+@media (min-width: 768px) {
+  .terminal-input-row {
+    padding: 12px 20px;
+  }
 }
 
 .term-input {
@@ -371,28 +414,47 @@ onMounted(() => {
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.term-run-btn:hover {
-  background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .term-run-btn:hover {
+    background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  }
 }
 
 .terminal-chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   align-items: center;
   gap: 8px;
-  padding: 12px 20px;
+  padding: 10px 14px;
   border-top: 1px solid var(--border-hairline);
   background-color: var(--bg-raised);
+}
+
+.terminal-chips::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .terminal-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding: 12px 20px;
+  }
 }
 
 .chips-label {
   font-size: 11px;
   color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 .quick-chip {
+  flex-shrink: 0;
   font-size: 12px;
-  padding: 5px 10px;
+  padding: 6px 10px;
   background-color: var(--bg-card);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
@@ -400,12 +462,19 @@ onMounted(() => {
   transition:
     border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
-.quick-chip:hover {
-  border-color: var(--accent);
-  color: var(--accent-subtle-text);
-  background-color: var(--accent-subtle);
+.quick-chip:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quick-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent-subtle-text);
+    background-color: var(--accent-subtle);
+  }
 }
 </style>

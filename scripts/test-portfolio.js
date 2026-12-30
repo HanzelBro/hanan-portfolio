@@ -89,7 +89,30 @@ assert.strictEqual(validate({ name: 'Hanan', email: 'invalid-email', subject: 'p
 assert.strictEqual(validate({ name: 'Hanan', email: 'hanan@example.com', subject: 'proyek', message: 'Singkat' }), false, 'Pesan < 10 char harus gagal')
 assert.strictEqual(validate({ name: 'Hanan', email: 'hanan@example.com', subject: 'proyek', message: 'Halo, ini pesan pengujian validasi kontak yang valid.' }), true, 'Form valid harus lolos')
 
-// 5. Antislop Em Dash, Placeholder, Privacy & Removed-Slop Scan
+// 5. 3-Page Router, Sub-Tabs, Mobile Bottom Dock & Mobile-Native Meta Assertions
+const routerPath = path.resolve('src/composables/useRouter.js')
+const certsSectionPath = path.resolve('src/components/CertificationsSection.vue')
+const mobileNavPath = path.resolve('src/components/MobileBottomNav.vue')
+const featuredPath = path.resolve('src/components/FeaturedProjects.vue')
+const trackRecordPath = path.resolve('src/components/TrackRecordPage.vue')
+const indexHtmlPath = path.resolve('index.html')
+assert.ok(fs.existsSync(routerPath), 'src/composables/useRouter.js harus tersedia')
+assert.ok(fs.existsSync(certsSectionPath), 'src/components/CertificationsSection.vue harus tersedia')
+assert.ok(fs.existsSync(mobileNavPath), 'src/components/MobileBottomNav.vue harus tersedia')
+assert.ok(fs.existsSync(featuredPath), 'src/components/FeaturedProjects.vue harus tersedia')
+assert.ok(fs.existsSync(trackRecordPath), 'src/components/TrackRecordPage.vue harus tersedia')
+const routerContent = fs.readFileSync(routerPath, 'utf-8')
+for (const pageId of ['beranda', 'proyek', 'rekam-jejak']) {
+  assert.ok(routerContent.includes(`id: '${pageId}'`), `Router harus mendefinisikan laman: ${pageId}`)
+}
+for (const tabId of ['pengalaman', 'sertifikasi', 'keahlian']) {
+  assert.ok(routerContent.includes(`id: '${tabId}'`), `Router harus mendefinisikan tab Rekam Jejak: ${tabId}`)
+}
+const indexHtmlContent = fs.readFileSync(indexHtmlPath, 'utf-8')
+assert.ok(indexHtmlContent.includes('viewport-fit=cover'), 'index.html harus menyertakan viewport-fit=cover untuk safe-area')
+assert.ok(indexHtmlContent.includes('name="theme-color"'), 'index.html harus menyertakan meta theme-color')
+
+// 6. Antislop Em Dash, Placeholder, Privacy & Removed-Slop Scan
 const srcDir = path.resolve('src')
 const forbiddenPatterns = [
   { pattern: '—', message: 'Pelanggaran R-02 (em dash terdeteksi)' },
@@ -124,4 +147,4 @@ const checkSrcIntegrity = (dir) => {
 }
 checkSrcIntegrity(srcDir)
 
-console.log('✓ Semua 5 pengujian self-check berhasil!')
+console.log('✓ Semua 6 pengujian self-check berhasil!')
