@@ -24,6 +24,7 @@ const EM_DASH_CHAR = '\u2014'
 const EM_DASH_RE = /\u2014/g
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /(?:\+62|62|0)8\d{8,12}\b/
+const PHONE_FIELD_RE = /^[+\d][\d\s-]{7,20}$/
 const NIM_RE = /\bNIM\s*[:#-]?\s*\d{6,}\b/i
 const GDRIVE_FOLDER_RE = new RegExp('drive\\.google\\.com/drive/folders/', 'i')
 const SAFE_FILENAME_RE = /^[a-z0-9][a-z0-9-_]{1,60}\.(jpg|jpeg|png|webp)$/
@@ -77,7 +78,7 @@ const checkStringsRecursively = (value, path, errors) => {
     if (value.includes(EM_DASH_CHAR)) {
       errors.push({ path, message: 'Tidak boleh menggunakan karakter em-dash. Gunakan tanda hubung biasa (-).' })
     }
-    if (PHONE_RE.test(value)) {
+    if (path !== 'profileData.phone' && PHONE_RE.test(value)) {
       errors.push({ path, message: 'Terdeteksi pola nomor telepon pribadi yang tidak boleh dipublikasikan.' })
     }
     if (NIM_RE.test(value)) {
@@ -161,6 +162,14 @@ export const validatePortfolioData = (data) => {
     }
     if (!isNonEmptyString(profile.email) || !EMAIL_RE.test(profile.email.trim())) {
       errors.push({ path: 'profileData.email', message: 'Format email profil tidak valid.' })
+    }
+    if (profile.phone !== undefined && profile.phone !== null && profile.phone !== '') {
+      if (typeof profile.phone !== 'string' || !PHONE_FIELD_RE.test(profile.phone.trim())) {
+        errors.push({
+          path: 'profileData.phone',
+          message: 'Format nomor telepon CV tidak valid (8-21 karakter, angka/spasi/tanda + atau -).'
+        })
+      }
     }
     if (!isValidImageRef(profile.avatar)) {
       errors.push({ path: 'profileData.avatar', message: 'Avatar harus diawali /images/, /uploads/, atau https://.' })

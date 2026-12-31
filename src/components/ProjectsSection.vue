@@ -1,64 +1,38 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { useEventListener } from '@vueuse/core'
 import {
-  Search,
-  X,
+  FolderGit2,
   Code2,
   ArrowUpRight
 } from 'lucide-vue-next'
 import { projectsData, projectCategories } from '../data/portfolioData.js'
 
 const props = defineProps({
-  initialQuery: {
+  initialCategory: {
     type: String,
-    default: ''
+    default: 'all'
   }
 })
 
 const emit = defineEmits(['open-project', 'open-lab'])
 
-const activeCategory = ref('all')
-const searchQuery = ref(props.initialQuery || '')
-const searchInputRef = ref(null)
+const activeCategory = ref(props.initialCategory || 'all')
 
 watch(
-  () => props.initialQuery,
+  () => props.initialCategory,
   (val) => {
-    searchQuery.value = val || ''
-    if (val) {
-      activeCategory.value = 'all'
-    }
+    activeCategory.value = val || 'all'
   }
 )
 
 const filteredProjects = computed(() => {
-  const query = searchQuery.value.toLowerCase().trim()
-  return projectsData.filter((project) => {
-    const matchesCategory = activeCategory.value === 'all' || project.category === activeCategory.value
-    const matchesSearch =
-      query === '' ||
-      project.title.toLowerCase().includes(query) ||
-      project.summary.toLowerCase().includes(query) ||
-      project.techStack.some((t) => t.toLowerCase().includes(query))
-    return matchesCategory && matchesSearch
-  })
-})
-
-useEventListener(window, 'keydown', (event) => {
-  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
-  const target = document.activeElement
-  const tag = target?.tagName?.toLowerCase()
-  if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
-    return
-  }
-  event.preventDefault()
-  searchInputRef.value?.focus()
+  return projectsData.filter(
+    (project) => activeCategory.value === 'all' || project.category === activeCategory.value
+  )
 })
 
 const resetFilters = () => {
   activeCategory.value = 'all'
-  searchQuery.value = ''
 }
 
 const openProjectModal = (project) => {
@@ -89,33 +63,6 @@ const openProjectModal = (project) => {
           >
             {{ cat.label }}
           </button>
-        </div>
-
-        <div class="search-box">
-          <label for="project-search-input" class="sr-only">Cari proyek atau teknologi</label>
-          <div class="search-input-wrapper">
-            <Search class="search-icon" :size="16" :stroke-width="1.5" aria-hidden="true" />
-            <input
-              id="project-search-input"
-              ref="searchInputRef"
-              v-model="searchQuery"
-              type="text"
-              class="search-input"
-              placeholder="Cari proyek atau stack"
-              autocomplete="off"
-              enterkeyhint="search"
-            />
-            <kbd v-if="!searchQuery" class="kbd search-kbd" aria-hidden="true">/</kbd>
-            <button
-              v-else
-              type="button"
-              class="clear-search-btn"
-              aria-label="Bersihkan pencarian"
-              @click="searchQuery = ''"
-            >
-              <X :size="16" :stroke-width="1.5" aria-hidden="true" />
-            </button>
-          </div>
         </div>
       </div>
 
@@ -238,11 +185,11 @@ const openProjectModal = (project) => {
 
       <div v-else class="empty-state-card">
         <div class="empty-icon-box" aria-hidden="true">
-          <Search :size="24" :stroke-width="1.5" />
+          <FolderGit2 :size="24" :stroke-width="1.5" />
         </div>
         <h3 class="empty-title">Tidak ada proyek yang cocok</h3>
         <p class="empty-desc">
-          Tidak ditemukan proyek untuk kata kunci "{{ searchQuery }}" pada kategori aktif
+          Tidak ditemukan proyek pada kategori aktif
         </p>
         <button
           type="button"
@@ -310,76 +257,6 @@ const openProjectModal = (project) => {
   border-color: color-mix(in srgb, var(--accent) 48%, transparent);
   color: var(--accent-subtle-text);
   box-shadow: var(--surface-highlight);
-}
-
-.search-box {
-  width: 100%;
-  max-width: 340px;
-}
-
-.search-input-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search-icon {
-  position: absolute;
-  left: 12px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.search-input {
-  width: 100%;
-  font-family: inherit;
-  font-size: 14px;
-  padding: 0 40px 0 36px;
-  min-height: 40px;
-  background-color: color-mix(in srgb, var(--bg-card) 82%, transparent);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  transition: border-color var(--dur-fast) var(--ease-out);
-}
-
-.search-input:focus {
-  outline: none;
-  border-color: var(--border-focus);
-}
-
-.search-kbd {
-  display: none;
-  position: absolute;
-  right: 8px;
-  pointer-events: none;
-}
-
-@media (min-width: 768px) and (pointer: fine) {
-  .search-kbd {
-    display: inline-flex;
-  }
-}
-
-.clear-search-btn {
-  position: absolute;
-  right: 4px;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  transition: color var(--dur-fast) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .clear-search-btn:hover {
-    color: var(--text-primary);
-  }
 }
 
 .results-info {

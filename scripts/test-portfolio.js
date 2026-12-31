@@ -16,6 +16,7 @@ import {
 } from '../src/data/portfolioData.js'
 import { parseSpotifyUrl } from '../src/utils/spotify.js'
 import { LOFI_TRACKS } from '../src/composables/useAmbientAudio.js'
+import { buildCvModel, buildCvFilename } from '../src/utils/cvPdfGenerator.js'
 
 console.log('=== Running Portfolio Self-Checks ===')
 
@@ -114,6 +115,9 @@ const spiruTwinLabPath = path.resolve('src/components/SpiruTwinLab.vue')
 const featuredCertsPath = path.resolve('src/components/FeaturedCertifications.vue')
 const labModalPath = path.resolve('src/components/LabModal.vue')
 const printableCvPath = path.resolve('src/components/PrintableCV.vue')
+const cvSheetPath = path.resolve('src/components/CvSheet.vue')
+const cvModalPath = path.resolve('src/components/CvModal.vue')
+const cvPdfUtilPath = path.resolve('src/utils/cvPdfGenerator.js')
 const mainCssPath = path.resolve('src/assets/main.css')
 const indexHtmlPath = path.resolve('index.html')
 assert.ok(fs.existsSync(routerPath), 'src/composables/useRouter.js harus tersedia')
@@ -143,6 +147,45 @@ assert.ok(fs.existsSync(spiruTwinLabPath), 'src/components/SpiruTwinLab.vue haru
 assert.ok(fs.existsSync(featuredCertsPath), 'src/components/FeaturedCertifications.vue harus tersedia')
 assert.ok(fs.existsSync(labModalPath), 'src/components/LabModal.vue harus tersedia')
 assert.ok(fs.existsSync(printableCvPath), 'src/components/PrintableCV.vue harus tersedia')
+assert.ok(fs.existsSync(cvSheetPath), 'src/components/CvSheet.vue harus tersedia')
+assert.ok(fs.existsSync(cvModalPath), 'src/components/CvModal.vue harus tersedia')
+assert.ok(fs.existsSync(cvPdfUtilPath), 'src/utils/cvPdfGenerator.js harus tersedia')
+const cvModalContent = fs.readFileSync(cvModalPath, 'utf-8')
+assert.ok(
+  !cvModalContent.includes('Printer') && !cvModalContent.includes('handlePrint'),
+  'CvModal.vue hanya boleh menyediakan tombol Unduh PDF tanpa tombol Cetak'
+)
+assert.ok(
+  cvModalContent.includes('overflow-y: auto') && cvModalContent.includes('min-height: 0'),
+  'CvModal.vue harus menjaga area body tetap scrollable'
+)
+const heroContent = fs.readFileSync(path.resolve('src/components/HeroSection.vue'), 'utf-8')
+assert.ok(
+  !heroContent.includes('Salin email') && !heroContent.includes('open-palette'),
+  'HeroSection.vue tidak boleh lagi memuat Salin email atau pencarian Ctrl K'
+)
+assert.ok(heroContent.includes('profile-chip'), 'HeroSection.vue harus menyoroti tautan profil dengan profile-chip')
+const projectsSectionContent = fs.readFileSync(path.resolve('src/components/ProjectsSection.vue'), 'utf-8')
+assert.ok(
+  !projectsSectionContent.includes('project-search-input'),
+  'ProjectsSection.vue tidak boleh lagi memuat input pencarian inline'
+)
+assert.ok(!footerContent.includes('Salin Email'), 'FooterSection.vue tidak boleh lagi memuat tombol Salin Email')
+assert.strictEqual(buildCvFilename(profileData.name), 'CV-Hanan-Alghazali.pdf', 'Nama file PDF CV harus sesuai')
+const cvModel = buildCvModel({
+  profileData,
+  educationData,
+  experiencesData,
+  certificationsData,
+  skillsData,
+  languagesData
+})
+assert.strictEqual(cvModel.nameUpper, 'HANAN ALGHAZALI', 'Nama header CV harus huruf kapital')
+assert.strictEqual(cvModel.phone, profileData.phone, 'Nomor telepon CV harus sesuai profileData.phone')
+assert.ok(cvModel.education.length >= 2, 'CV harus memuat minimal 2 riwayat pendidikan')
+assert.ok(cvModel.experiences.length >= 4, 'CV harus memuat minimal 4 pengalaman')
+assert.ok(cvModel.certifications.length >= 6, 'CV harus memuat minimal 6 sertifikat unggulan')
+assert.ok(cvModel.skills.length >= 3, 'CV harus memuat minimal 3 baris keterampilan')
 const soundContent = fs.readFileSync(soundComposablePath, 'utf-8')
 assert.ok(soundContent.includes('playAlert') && soundContent.includes('alertSoundEnabled'), 'useSound.js harus mengekspor playAlert dan alertSoundEnabled')
 assert.ok(soundContent.includes('onAlertTrigger'), 'useSound.js harus mengekspor onAlertTrigger')

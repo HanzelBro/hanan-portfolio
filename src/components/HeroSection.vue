@@ -1,20 +1,16 @@
 <script setup>
 import { ref, watch, onMounted, onUnmounted } from 'vue'
-import { useClipboard } from '@vueuse/core'
 import {
   ArrowUpRight,
-  Copy,
-  Check,
   MapPin,
-  Search,
-  Printer
+  FileText
 } from 'lucide-vue-next'
 import { profileData } from '../data/portfolioData.js'
 import { usePet } from '../composables/usePet.js'
 import { useSound } from '../composables/useSound.js'
 import AntigravityPetCanvas from './AntigravityPetCanvas.vue'
 
-const emit = defineEmits(['open-palette', 'navigate', 'open-contact'])
+const emit = defineEmits(['navigate', 'open-contact', 'open-cv'])
 
 const {
   PET_CHARACTERS,
@@ -33,17 +29,10 @@ const {
 
 const { playClick } = useSound()
 
-const handlePrintCv = () => {
+const handleOpenCv = () => {
   playClick()
-  if (typeof window !== 'undefined' && typeof window.print === 'function') {
-    window.print()
-  }
+  emit('open-cv')
 }
-
-const { copy, copied } = useClipboard({
-  source: () => profileData.email,
-  copiedDuring: 2000
-})
 
 const activeRoleIndex = ref(0)
 const displayedRole = ref(profileData.roles[0] || '')
@@ -191,59 +180,41 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <div class="profile-links" aria-label="Tautan profil dan aksi cepat">
+        <div class="profile-links" aria-label="Tautan profil dan CV">
           <a
             :href="profileData.linkedin"
             target="_blank"
             rel="noopener noreferrer"
-            class="quiet-link"
+            class="profile-chip"
           >
             <span>LinkedIn</span>
-            <ArrowUpRight :size="14" :stroke-width="1.5" aria-hidden="true" />
+            <ArrowUpRight class="profile-chip-icon" :size="14" :stroke-width="1.6" aria-hidden="true" />
           </a>
           <a
             :href="profileData.github"
             target="_blank"
             rel="noopener noreferrer"
-            class="quiet-link"
+            class="profile-chip"
           >
             <span>GitHub</span>
-            <ArrowUpRight :size="14" :stroke-width="1.5" aria-hidden="true" />
+            <ArrowUpRight class="profile-chip-icon" :size="14" :stroke-width="1.6" aria-hidden="true" />
           </a>
           <a
             :href="profileData.credly"
             target="_blank"
             rel="noopener noreferrer"
-            class="quiet-link"
+            class="profile-chip"
           >
             <span>Credly</span>
-            <ArrowUpRight :size="14" :stroke-width="1.5" aria-hidden="true" />
+            <ArrowUpRight class="profile-chip-icon" :size="14" :stroke-width="1.6" aria-hidden="true" />
           </a>
           <button
             type="button"
-            class="quiet-link quiet-link-btn hero-copy-email-link"
-            :aria-label="copied ? 'Email tersalin ke papan klip' : 'Salin alamat email'"
-            @click="copy()"
+            class="profile-chip profile-chip-cv"
+            @click="handleOpenCv"
           >
-            <Check v-if="copied" :size="14" :stroke-width="1.5" aria-hidden="true" />
-            <Copy v-else :size="14" :stroke-width="1.5" aria-hidden="true" />
-            <span>{{ copied ? 'Email tersalin' : 'Salin email' }}</span>
-          </button>
-          <button
-            type="button"
-            class="quiet-link quiet-link-btn"
-            @click="handlePrintCv"
-          >
-            <Printer :size="14" :stroke-width="1.5" aria-hidden="true" />
-            <span>Cetak CV (PDF)</span>
-          </button>
-          <button
-            type="button"
-            class="quiet-link quiet-link-btn desktop-only-link"
-            @click="emit('open-palette')"
-          >
-            <Search :size="14" :stroke-width="1.5" aria-hidden="true" />
-            <kbd class="kbd">Ctrl K</kbd>
+            <FileText class="profile-chip-icon" :size="14" :stroke-width="1.6" aria-hidden="true" />
+            <span>Lihat & Unduh CV</span>
           </button>
         </div>
 
@@ -251,7 +222,7 @@ onUnmounted(() => {
           <a
             href="#/proyek"
             class="fact-link"
-            @click.prevent="emit('navigate', 'proyek', { projectQuery: 'KMIPN' })"
+            @click.prevent="emit('navigate', 'proyek', { category: 'competition' })"
           >
             <span class="fact-value mono">Juara 1</span>
             <span class="fact-label">KMIPN VIII 2026</span>
@@ -537,51 +508,67 @@ onUnmounted(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
   margin-bottom: 28px;
 }
 
-.quiet-link {
+.profile-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  background-color: color-mix(in srgb, var(--bg-raised) 88%, transparent);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-family: inherit;
   font-size: 13px;
-  color: var(--text-muted);
-  min-height: 32px;
-  transition: color var(--dur-fast) var(--ease-out);
+  font-weight: 500;
+  box-shadow: var(--surface-highlight);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.profile-chip-icon {
+  color: var(--accent-subtle-text);
+  flex-shrink: 0;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.profile-chip:active {
+  transform: scale(0.97);
+}
+
+.profile-chip-cv {
+  background-color: var(--accent-subtle);
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  color: var(--accent-subtle-text);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .quiet-link:hover {
+  .profile-chip:hover {
+    background-color: var(--accent-subtle);
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
     color: var(--accent-subtle-text);
   }
-}
 
-.hero-copy-email-link {
-  display: none;
-}
-
-@media (min-width: 640px) {
-  .hero-copy-email-link {
-    display: inline-flex;
+  .profile-chip:hover .profile-chip-icon {
+    transform: translate(1px, -1px);
   }
-}
 
-.desktop-only-link {
-  display: none;
-}
-
-@media (min-width: 768px) and (pointer: fine) {
-  .desktop-only-link {
-    display: inline-flex;
+  .profile-chip-cv:hover {
+    background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+    border-color: var(--accent);
+    color: var(--text-primary);
   }
-}
 
-.quiet-link-btn {
-  background: transparent;
-  border: none;
-  padding: 0;
-  font-family: inherit;
+  .profile-chip-cv:hover .profile-chip-icon {
+    transform: none;
+  }
 }
 
 .facts-strip {

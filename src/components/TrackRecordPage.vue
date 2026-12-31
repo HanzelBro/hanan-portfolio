@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { Printer } from 'lucide-vue-next'
+import { FileText } from 'lucide-vue-next'
 import { TRACK_TABS } from '../composables/useRouter.js'
 import { useSound } from '../composables/useSound.js'
 import { certificationsData, skillsData } from '../data/portfolioData.js'
@@ -16,15 +16,13 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['change-tab'])
+const emit = defineEmits(['change-tab', 'open-cv'])
 
 const { playClick } = useSound()
 
-const handlePrintCv = () => {
+const handleOpenCv = () => {
   playClick()
-  if (typeof window !== 'undefined' && typeof window.print === 'function') {
-    window.print()
-  }
+  emit('open-cv')
 }
 
 const totalSkills = computed(() =>
@@ -52,10 +50,10 @@ const getTabCount = (tabId) => {
         <button
           type="button"
           class="btn btn-secondary btn-sm track-cv-btn"
-          @click="handlePrintCv"
+          @click="handleOpenCv"
         >
-          <Printer :size="15" :stroke-width="1.5" aria-hidden="true" />
-          <span>Cetak CV (PDF)</span>
+          <FileText :size="15" :stroke-width="1.5" aria-hidden="true" />
+          <span>Lihat & Unduh CV</span>
         </button>
       </div>
 

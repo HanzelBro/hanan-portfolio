@@ -73,6 +73,15 @@ const moveHighlight = (idx, dir) => {
           <input v-model="profile.email" type="email" class="admin-input" />
         </label>
         <label class="admin-field">
+          <span>Nomor Telepon / WhatsApp (CV)</span>
+          <input
+            v-model="profile.phone"
+            type="tel"
+            class="admin-input mono"
+            placeholder="+62 812 3456 7890"
+          />
+        </label>
+        <label class="admin-field">
           <span>Lokasi</span>
           <input v-model="profile.location" type="text" class="admin-input" />
         </label>

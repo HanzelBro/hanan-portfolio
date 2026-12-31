@@ -17,7 +17,7 @@ import {
   VolumeX,
   Headphones,
   SkipForward,
-  Printer,
+  FileText,
   FlaskConical
 } from 'lucide-vue-next'
 import {
@@ -40,7 +40,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['close', 'open', 'toggle-theme', 'open-project', 'navigate', 'open-contact', 'open-lab'])
+const emit = defineEmits(['close', 'open', 'toggle-theme', 'open-project', 'navigate', 'open-contact', 'open-lab', 'open-cv'])
 
 const dialogRef = ref(null)
 const inputRef = ref(null)
@@ -81,10 +81,10 @@ const allItems = computed(() => {
     {
       id: 'act-cv',
       group: 'Aksi Cepat',
-      label: 'Cetak / Simpan CV (PDF ATS)',
-      hint: 'Print',
-      icon: Printer,
-      run: () => window.print()
+      label: 'Lihat & Unduh CV (PDF)',
+      hint: 'CV',
+      icon: FileText,
+      run: () => emit('open-cv')
     },
     {
       id: 'act-sound',

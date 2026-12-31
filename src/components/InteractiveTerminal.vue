@@ -11,7 +11,7 @@ import { usePet } from '../composables/usePet.js'
 import { useSound } from '../composables/useSound.js'
 import { useAmbientAudio } from '../composables/useAmbientAudio.js'
 
-const emit = defineEmits(['toggle-theme', 'navigate', 'open-contact', 'open-lab'])
+const emit = defineEmits(['toggle-theme', 'navigate', 'open-contact', 'open-lab', 'open-cv'])
 
 const {
   character,
@@ -86,7 +86,7 @@ const runCommand = async (raw) => {
       '  skills       - stack teknis per kategori',
       '  certs        - ringkasan 23 sertifikat & badges',
       '  contact      - email, LinkedIn, GitHub & Credly',
-      '  cv           - cetak atau simpan CV ATS (PDF)',
+      '  cv           - buka pratinjau & unduh CV (PDF)',
       '  sound [opsi] - efek suara mekanis opt-in (on|off)',
       '  music [opsi] - putar Lo-Fi synth (on|off|next|prev|1-4)',
       '  go <laman>   - buka laman (beranda, proyek, jejak, sertifikasi, keahlian, kontak)',
@@ -156,10 +156,8 @@ const runCommand = async (raw) => {
       }
     }
   } else if (cmd === 'cv' || cmd === 'print') {
-    pushEntry(input, ['Membuka dialog cetak CV ATS (PDF)...'], 'accent')
-    if (typeof window !== 'undefined' && typeof window.print === 'function') {
-      window.print()
-    }
+    pushEntry(input, ['Membuka pratinjau & unduh CV (PDF)...'], 'accent')
+    emit('open-cv')
   } else if (cmd === 'pet' || cmd.startsWith('pet ')) {
     const arg = cmd.split(/\s+/)[1] || ''
     if (!arg) {

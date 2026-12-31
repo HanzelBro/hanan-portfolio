@@ -24,6 +24,7 @@ import ProjectsSection from './components/ProjectsSection.vue'
 import TrackRecordPage from './components/TrackRecordPage.vue'
 import ProjectModal from './components/ProjectModal.vue'
 import LabModal from './components/LabModal.vue'
+import CvModal from './components/CvModal.vue'
 import ContactSection from './components/ContactSection.vue'
 import FooterSection from './components/FooterSection.vue'
 import PrintableCV from './components/PrintableCV.vue'
@@ -48,9 +49,10 @@ const { playClick, playToggle } = useSound()
 const currentTheme = ref('dark')
 const isPaletteOpen = ref(false)
 const isContactOpen = ref(false)
+const isCvOpen = ref(false)
 const selectedProject = ref(null)
 const activeLab = ref(null)
-const projectSearchPreset = ref('')
+const projectCategoryPreset = ref('all')
 const pageContainerRef = ref(null)
 
 const adjacentPages = computed(() => getAdjacentPages(currentPage.value))
@@ -96,14 +98,17 @@ const handleNavigate = (pageId, options) => {
   if (isContactOpen.value) {
     isContactOpen.value = false
   }
+  if (isCvOpen.value) {
+    isCvOpen.value = false
+  }
   if (gsapCtx) {
     gsapCtx.revert()
     gsapCtx = null
   }
   if (pageId === 'proyek') {
-    projectSearchPreset.value = options?.projectQuery || ''
+    projectCategoryPreset.value = options?.category || 'all'
   } else {
-    projectSearchPreset.value = ''
+    projectCategoryPreset.value = 'all'
   }
   navigateTo(pageId, options)
   if (pageId !== 'admin') {
@@ -152,7 +157,16 @@ const handleOpenLab = (labId) => {
   playClick()
   selectedProject.value = null
   isContactOpen.value = false
+  isCvOpen.value = false
   activeLab.value = labId
+}
+
+const handleOpenCv = () => {
+  playClick()
+  selectedProject.value = null
+  activeLab.value = null
+  isContactOpen.value = false
+  isCvOpen.value = true
 }
 
 const handleCloseLab = () => {
@@ -270,9 +284,9 @@ onUnmounted(() => {
         <div :key="currentPage" ref="pageContainerRef" class="page-view">
           <template v-if="currentPage === 'beranda'">
             <HeroSection
-              @open-palette="isPaletteOpen = true"
               @navigate="handleNavigate"
               @open-contact="isContactOpen = true"
+              @open-cv="handleOpenCv"
             />
             <TechMarquee @navigate="handleNavigate" />
             <FeaturedProjects
@@ -286,12 +300,13 @@ onUnmounted(() => {
               @navigate="handleNavigate"
               @open-contact="isContactOpen = true"
               @open-lab="handleOpenLab"
+              @open-cv="handleOpenCv"
             />
           </template>
 
           <template v-else-if="currentPage === 'proyek'">
             <ProjectsSection
-              :initial-query="projectSearchPreset"
+              :initial-category="projectCategoryPreset"
               @open-project="handleOpenProject"
               @open-lab="handleOpenLab"
             />
@@ -301,6 +316,7 @@ onUnmounted(() => {
             <TrackRecordPage
               :active-tab="currentTrackTab"
               @change-tab="handleTrackTabChange"
+              @open-cv="handleOpenCv"
             />
           </template>
         </div>
@@ -367,6 +383,11 @@ onUnmounted(() => {
     @close="isContactOpen = false"
   />
 
+  <CvModal
+    :is-open="isCvOpen"
+    @close="isCvOpen = false"
+  />
+
   <CommandPalette
     :is-open="isPaletteOpen"
     :current-theme="currentTheme"
@@ -377,6 +398,7 @@ onUnmounted(() => {
     @navigate="handleNavigate"
     @open-contact="isContactOpen = true"
     @open-lab="handleOpenLab"
+    @open-cv="handleOpenCv"
   />
 
   <PrintableCV />

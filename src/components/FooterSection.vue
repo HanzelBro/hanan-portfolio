@@ -1,14 +1,8 @@
 <script setup>
-import { useClipboard } from '@vueuse/core'
-import { ArrowUp, ArrowUpRight, Copy, Check, Mail } from 'lucide-vue-next'
+import { ArrowUp, ArrowUpRight, Mail } from 'lucide-vue-next'
 import { profileData } from '../data/portfolioData.js'
 
 const emit = defineEmits(['open-contact'])
-
-const { copy, copied } = useClipboard({
-  source: () => profileData.email,
-  copiedDuring: 2000
-})
 
 const scrollToTop = () => {
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -58,16 +52,6 @@ const scrollToTop = () => {
           <span>GitHub</span>
           <ArrowUpRight :size="13" :stroke-width="1.5" aria-hidden="true" />
         </a>
-        <button
-          type="button"
-          class="footer-contact-link footer-contact-btn"
-          :aria-label="copied ? 'Email tersalin' : 'Salin alamat email'"
-          @click="copy()"
-        >
-          <Check v-if="copied" :size="13" :stroke-width="1.5" aria-hidden="true" />
-          <Copy v-else :size="13" :stroke-width="1.5" aria-hidden="true" />
-          <span>{{ copied ? 'Email tersalin' : 'Salin Email' }}</span>
-        </button>
         <button
           type="button"
           class="footer-contact-link footer-contact-btn footer-contact-accent"

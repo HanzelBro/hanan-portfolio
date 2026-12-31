@@ -694,6 +694,98 @@ dialog.lab-dialog[open]:where(:not([data-closing])) {
   }
 }
 
+/* Pratinjau CV A4 Modal (Desktop) / Bottom Sheet (Mobile) */
+dialog.cv-dialog {
+  margin: auto 0 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 94dvh;
+  border: 1px solid var(--border-strong);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-float), var(--surface-highlight);
+  overflow: hidden;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: var(--dur-med);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+dialog.cv-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.cv-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  backdrop-filter: blur(4px);
+  background-color: rgba(5, 8, 15, 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: var(--dur-med);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.cv-dialog {
+    transform: translateY(24px);
+  }
+}
+
+dialog.cv-dialog[open]:where(:not([data-closing])) {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0);
+
+    @starting-style {
+      transform: translateY(24px);
+    }
+  }
+
+  &::backdrop {
+    background-color: rgba(5, 8, 15, 0.72);
+
+    @starting-style {
+      background-color: rgba(5, 8, 15, 0);
+    }
+  }
+}
+
+@media (min-width: 768px) {
+  dialog.cv-dialog {
+    margin: auto;
+    width: min(900px, calc(100vw - 32px));
+    max-height: calc(100dvh - 36px);
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.cv-dialog {
+      transform: translateY(8px) scale(0.98);
+    }
+
+    dialog.cv-dialog[open]:where(:not([data-closing])) {
+      transform: translateY(0) scale(1);
+
+      @starting-style {
+        transform: translateY(8px) scale(0.98);
+      }
+    }
+  }
+}
+
 /* ==========================================================================
    Native <details> Accordion Animation (unscoped)
    ========================================================================== */
@@ -778,15 +870,15 @@ html.theme-transitioning::view-transition-new(root) {
 @media print {
   @page {
     size: A4;
-    margin: 14mm 15mm;
+    margin: 12mm 14mm;
   }
 
   html,
   body {
     background: #ffffff !important;
     color: #111111 !important;
-    font-size: 10pt;
-    line-height: 1.45;
+    font-size: 9.5pt;
+    line-height: 1.42;
   }
 
   .app-layout,
@@ -800,6 +892,7 @@ html.theme-transitioning::view-transition-new(root) {
 
   .print-only-cv {
     display: block !important;
+    background: #ffffff !important;
   }
 }
 
@@ -827,7 +920,9 @@ html.theme-transitioning::view-transition-new(root) {
   dialog.contact-dialog,
   dialog.contact-dialog::backdrop,
   dialog.lab-dialog,
-  dialog.lab-dialog::backdrop {
+  dialog.lab-dialog::backdrop,
+  dialog.cv-dialog,
+  dialog.cv-dialog::backdrop {
     transition-duration: 100ms;
   }
 

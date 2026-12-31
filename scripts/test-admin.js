@@ -72,6 +72,14 @@ const withPhone = structuredClone(rawJson)
 withPhone.profileData.bio = 'Hubungi 081234567890 sekarang'
 assert.strictEqual(validatePortfolioData(withPhone).valid, false, 'Nomor telepon pribadi harus ditolak')
 
+const withValidProfilePhone = structuredClone(rawJson)
+withValidProfilePhone.profileData.phone = '+62 812 3456 7890'
+assert.strictEqual(validatePortfolioData(withValidProfilePhone).valid, true, 'profileData.phone valid harus diterima')
+
+const withInvalidProfilePhone = structuredClone(rawJson)
+withInvalidProfilePhone.profileData.phone = 'abc'
+assert.strictEqual(validatePortfolioData(withInvalidProfilePhone).valid, false, 'profileData.phone tidak valid harus ditolak')
+
 const withNim = structuredClone(rawJson)
 withNim.profileData.bio = 'Mahasiswa NIM 4202501099'
 assert.strictEqual(validatePortfolioData(withNim).valid, false, 'NIM harus ditolak')
